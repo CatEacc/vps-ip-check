@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bash syntax check
+        run: bash -n check.sh
+
+      - name: Check executable permissions and line endings
+        run: |
+          if grep -q $'\r' check.sh; then
+            echo "CRLF detected in check.sh"
+            exit 1
+          fi
+
+      - name: Dry-run generator test
+        run: |
+          bash check.sh --gen --out /tmp/gen_test
+          test -s /tmp/gen_test/mihomo_antileak_rules.yaml
+          test -s /tmp/gen_test/shadowrocket_antileak.conf
+          test -s /tmp/gen_test/claude-ip-guard.sh
+          bash -n /tmp/gen_test/claude-ip-guard.sh
