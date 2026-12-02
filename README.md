@@ -1,12 +1,29 @@
-# vps-ip-check
+<div align="center">
 
-面向 **Claude / OpenAI** 与 **Meta / TikTok** 等海外平台的住宅网络环境体检、中转 VPS 漏流审计与防泄漏规则生成工具。
+<h1>vps-ip-check</h1>
 
-**核心原则：不拿国内小站打分（IPPure / ping0 等）背书。** 海外平台风控只认原生网络属性、国外主流库与真实过盾表现，本工具全部基于海外一线真实信号做判断。
+[![CI](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml/badge.svg)](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+[![Telegram](https://img.shields.io/badge/Telegram-%E7%8C%ABe%2Facc-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/CatCryptoMaster)
+
+<p>
+  <a href="https://github.com/CatEacc/vps-xray-runbook">Xray 套件</a> ·
+  <a href="https://github.com/CatEacc/vps-singbox-runbook">sing-box 套件</a> ·
+  <a href="https://github.com/CatEacc/vps-linux-tuning">Linux 内核调优</a> ·
+  <a href="https://t.me/CatCryptoMaster">TG 频道</a>
+</p>
+
+</div>
+
+面向 **Claude / Claude Code / OpenAI** 与 **Meta / TikTok** 等场景的链路防泄漏体检、中转 VPS 审计、遥测/缓存净化与分流规则生成工具。
+
+**设计原则：**
+- 不采用国内小站打分（IPPure / ping0 等），仅客观展示出口网络属性与海外平台可达性；
+- 不替任何 IP 背书“100% 防封”（海外真实账号同样存在风控与支付卡封号风险），专注于消除**可控的网络漏流、遥测分叉与本地旧号缓存关联**。
 
 ## 一键运行
 
-### Linux / macOS / VPS（一键菜单）
+### Linux / macOS / VPS（交互菜单）
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
@@ -15,52 +32,53 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/ch
 常用直达参数：
 
 ```bash
-# 1. 检测当前出口 IP 纯净度与海外平台真实过盾反应
+# 1. 客观检测当前出口网络信息与海外平台可达性
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --ip
 
-# 2. 通过指定代理测试某个落地 SOCKS5 / HTTP 出口
+# 2. 通过指定代理测试某条落地 SOCKS5 / HTTP 出口
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --ip --proxy socks5h://user:pass@host:port
 
-# 3. 审计本机 3x-ui / Xray / sing-box 中转配置是否存在漏中转 IP 隐患
+# 3. 审计本机 3x-ui / Xray / sing-box 中转配置是否存在漏流隐患
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --relay
 
-# 4. 一键生成 AI + Meta/TikTok 防泄漏客户端规则与 Claude Code IP 漂移守卫脚本
+# 4. 审计 OTLP (4317/4318) 遥测、关闭 Claude Code 非必要上报 (Datadog / Statsig)
+bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --clean
+
+# 5. 换号前备份并清理被封旧号残留的本地凭证与缓存（~/.claude.json / statsig / Desktop 缓存）
+bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --clean --reset-auth
+
+# 6. 生成防泄漏客户端规则（v2rayNG / Mihomo / Shadowrocket）与 Claude Code IP 漂移守卫
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --gen
 ```
 
-### Windows（PowerShell 本机环境体检）
+### Windows（PowerShell 本机体检与净化）
 
 ```powershell
+# 仅体检
 irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
+
+# 注入防遥测配置 / 换号清理旧缓存
+$s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
+& ([scriptblock]::Create($s)) -Clean
+& ([scriptblock]::Create($s)) -Clean -ResetAuth
 ```
 
-## 检测维度说明
+## 核心解决的 4 类隐形坑
 
-1. **原生网络硬指标**
-   - IPv4 / IPv6 出口检测（排查意外 IPv6 泄漏）
-   - PTR 反向解析（识别原生家宽主机名 vs 机房/无 PTR 共享商宽池）
-2. **国外主流风控数据库交叉核验**
-   - `ipinfo.io`（地理位置、ASN、运营商、时区、Anycast）
-   - `ipapi.is`（`is_datacenter`、`is_proxy`、`is_vpn`、`is_tor`、`is_abuser`、`asn.type`、`company.type`）
-3. **海外一线平台真实过盾实测**
-   - Cloudflare `cdn-cgi/trace` 落地地区与机房
-   - `claude.ai`、`api.anthropic.com`、`chatgpt.com`、`facebook.com` 是否触发 Cloudflare Managed Challenge（`cf-mitigated` / `Just a moment...`）
-   - Google 搜索是否触发 429 验证码或被重定向至 CN/HK（检测 IP 是否已被“送中”）
-4. **中转 VPS 配置漏流审计（`--relay`）**
-   - 扫描 `3x-ui` / `Xray` / `sing-box` 常见致命漏流坑：
-     - `geosite:google -> direct` 截胡 `stun.l.google.com` 导致 WebRTC 泄漏中转机 IP
-     - 入站未绑定落地出站、默认回落 `direct` 泄漏机房 IP
+1. **Claude / Claude Code 旁路遥测与“未墙域名直连”问题**
+   - `claude.ai` 本身未被 GFW 封锁，且 Claude Code 日志/遥测域名（如 `http-intake.logs.us5.datadoghq.com`、`statsig.anthropic.com`、`sentry.io`、`claudeusercontent.com`、`clau.de`）均不在传统 GFWList 中。一旦走直连就会形成“主请求在海外、遥测日志从国内直出”的双 IP 分裂。
+   - **双重处理**：`--clean` 在 `~/.claude/settings.json` 写入 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` 并检测是否误开 OTLP（TCP `4317` gRPC / `4318` HTTP）；`--gen` 将上述全套关联域名置顶锁死走同一条代理出口。
+2. **被封号后本地残留身份缓存**
+   - 切换新号与新 IP 前，若未清理 `~/.claude.json` 中的 `oauthAccount` / `userID`、`~/.claude/statsig` 及桌面端缓存（Windows `%APPDATA%\Claude` / macOS `~/Library/Application Support/Claude`），新号极易直接关联旧死号。`--clean --reset-auth` 会先完整备份旧文件，再安全抹除关联标识。
+3. **中转 VPS 配置漏流审计（`--relay`）**
+   - 自动扫描 `3x-ui` / `Xray` / `sing-box` 常见致命漏流：
+     - `geosite:google -> direct` 截胡 `stun.l.google.com`，导致 WebRTC 暴露中转机真 IP
+     - 入站未绑定落地出站，默认回落 `direct` 直出
      - 入站关闭 `sniffing`
-     - `domainStrategy` 误配 `IPIfNonMatch` 导致绕过 `geoip:private` / `geoip:cn`
+     - `domainStrategy` 误配 `IPIfNonMatch` 绕过 `geoip:private` / `geoip:cn`
      - 未拦截 `UDP 443`（QUIC）或出站 `TCP 25`（SMTP）
-5. **分场景防泄漏模板（`--gen`）**
-   - 生成 Mihomo / Bettbox / Clash Meta 与 Shadowrocket 防泄漏规则（禁 IPv6 + 拦 UDP 443 + 锁 `IP-ASN,32934` 等）
-   - 生成 `claude-ip-guard.sh`（Claude Code 启动前出口 IP 漂移拦截脚本）
-
-## 常见误区速查
-
-- **看到本地真实 IP（WebRTC）或国内运营商 DNS 泄漏**：这 100% 是本地客户端未开 TUN 模式 / 未接管 DNS / 浏览器未禁 WebRTC，跟中转或落地 IP 无关。请开启客户端 **TUN + Fake-IP + 关闭 IPv6**，并在 Chrome/Edge 安装 **WebRTC Protect**（选 `Disable non-proxied UDP`）。
-- **直连干净客户端仍弹 Cloudflare 盾、Google 429 或 Meta 定位飘回国内**：说明落地 IP 本身属于机房段或被污染的共享商宽池，换软路由或指纹浏览器都无法洗白，只能更换干净的独享原生住宅 IP。
+4. **客户端防漏与规则生成（`--gen`）**
+   - 生成 **`v2rayng_antileak_rules.json`**（基于 v2rayNG 官方最新规则合并，拆开 `domain` 与 `ip` 防 FakeDNS 失效，可直接剪贴板导入）、**`mihomo_antileak_rules.yaml`**、**`shadowrocket_antileak.conf`**（含 Meta `IP-ASN,32934` 与 TikTok 锁出口），以及 **`claude-ip-guard.sh`**（启动前 IP 漂移拦截）。
 
 ## 关联项目
 
@@ -70,4 +88,4 @@ irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
 
 ## License
 
-MIT
+MIT License · 由 [猫e/acc (CatEacc)](https://github.com/CatEacc) 维护 · TG 频道：[https://t.me/CatCryptoMaster](https://t.me/CatCryptoMaster)
