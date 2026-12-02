@@ -1,55 +1,88 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# 猫e/acc (CatEacc) - 网络环境体检、中转防漏审计与 Claude 遥测/缓存净化工具
+# 猫e/acc (CatEacc) · 网络环境体检、中转防漏审计与 Claude 遥测/缓存净化工具
 # Repo    : https://github.com/CatEacc/vps-ip-check
 # Channel : https://t.me/CatCryptoMaster
-# Objective network diagnostics (no score sites), relay config leak audit,
-# telemetry/cache hygiene (OTLP 4317/4318, Datadog, Statsig), and client rules.
+# 基于海外原生数据库 (IPinfo / IP2Location / RIR RDAP / ip-api / ipapi.is / PTR)
 # ==============================================================================
 
 set -euo pipefail
 
-VERSION="1.1.0"
+VERSION="v1.1.0"
 PROXY_ARG=""
 MODE="menu"
 RESET_AUTH=0
 GEN_OUT_DIR="${PWD}/vps-ip-check-output"
 
+# 256 色丝滑渐变配色（与 vps-xray-runbook / vps-singbox-runbook 保持一致）
 if [ -t 1 ]; then
-  C_RESET="\033[0m"
-  C_BOLD="\033[1m"
-  C_DIM="\033[2m"
-  C_GREEN="\033[32m"
-  C_YELLOW="\033[33m"
-  C_RED="\033[31m"
-  C_CYAN="\033[36m"
+  ESC="$(printf '\033')"
+  R="${ESC}[0m"
+  B="${ESC}[1m"
+  SKY="${ESC}[38;5;39m"
+  CYAN="${ESC}[38;5;51m"
+  GREEN="${ESC}[38;5;46m"
+  YELLOW="${ESC}[38;5;220m"
+  ORANGE="${ESC}[38;5;208m"
+  PINK="${ESC}[38;5;205m"
+  RED="${ESC}[38;5;196m"
+  WHITE="${ESC}[1;97m"
+  DIM="${ESC}[38;5;245m"
 else
-  C_RESET="" C_BOLD="" C_DIM="" C_GREEN="" C_YELLOW="" C_RED="" C_CYAN=""
+  ESC="" R="" B="" SKY="" CYAN="" GREEN="" YELLOW="" ORANGE="" PINK="" RED="" WHITE="" DIM=""
 fi
 
-ok()   { printf -- "${C_GREEN}[PASS]${C_RESET} %s\n" "$*"; }
-warn() { printf -- "${C_YELLOW}[WARN]${C_RESET} %s\n" "$*"; }
-fail() { printf -- "${C_RED}[FAIL]${C_RESET} %s\n" "$*"; }
-info() { printf -- "${C_CYAN}[INFO]${C_RESET} %s\n" "$*"; }
-hr()   { printf -- "%s------------------------------------------------------------%s\n" "$C_DIM" "$C_RESET"; }
+ok()   { printf -- "  ${GREEN}[通过]${R} %s\n" "$*"; }
+warn() { printf -- "  ${YELLOW}[注意]${R} %s\n" "$*"; }
+fail() { printf -- "  ${RED}[异常]${R} %s\n" "$*"; }
+info() { printf -- "  ${CYAN}[信息]${R} %s\n" "$*"; }
+hr()   { printf -- "  ${GREEN}──────────────────────────────────────────────────────────${R}\n"; }
+
+print_cateacc_logo() {
+  local G1="${ESC}[38;5;46m" G2="${ESC}[38;5;82m" G3="${ESC}[38;5;118m" G4="${ESC}[38;5;226m" G5="${ESC}[38;5;220m" G6="${ESC}[38;5;208m" G7="${ESC}[38;5;199m"
+  if [ -z "$ESC" ]; then
+    G1="" G2="" G3="" G4="" G5="" G6="" G7=""
+  fi
+  awk -v c1="$G1" -v c2="$G2" -v c3="$G3" -v c4="$G4" -v c5="$G5" -v c6="$G6" -v c7="$G7" -v rs="$R" -v bd="$B" '
+  {
+    line = $0
+    while (length(line) < 42) line = line " "
+    printf "  %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", \
+      bd c1, substr(line, 1, 6), \
+      c2, substr(line, 7, 6), \
+      c3, substr(line, 13, 6), \
+      c4, substr(line, 19, 6), \
+      c5, substr(line, 25, 6), \
+      c6, substr(line, 31, 6), \
+      c7, substr(line, 37, 6), \
+      rs
+  }
+  ' <<'BANNER'
+   ______      __  ______               
+  / ____/___ _/ /_/ ____/___ ___________
+ / /   / __ `/ __/ __/ / __ `/ ___/ ___/
+/ /___/ /_/ / /_/ /___/ /_/ / /__/ /__  
+\____/\__,_/\__/_____/\__,_/\___/\___/  
+BANNER
+}
 
 usage() {
   cat <<'EOF'
-vps-ip-check - Network Leak Audit, Relay Checker & Anti-Leak Toolkit
+猫e/acc (CatEacc) - 网络防漏体检、中转审计与 Claude 遥测/缓存净化工具
 
-Usage:
-  bash check.sh [options]
+用法:
+  bash check.sh [参数]
 
-Options:
-  --ip                   Run objective exit IP info & platform reachability probe
-  --relay                Audit local 3x-ui / Xray / sing-box relay config for leaks
-  --clean                Audit OTLP (4317/4318), disable Claude non-essential telemetry, check local cache
-  --reset-auth           With --clean: back up and clear cached Claude login/device state (for account switch)
-  --gen                  Generate anti-leak client rules (v2rayNG/Mihomo/Shadowrocket) & IP-drift guard
-  --all                  Run --ip, --relay, and --clean (audit + telemetry lock)
-  --proxy <URL>          Test a specific proxy exit (e.g. socks5h://user:pass@host:port or http://127.0.0.1:7890)
-  --out <DIR>            Output directory for --gen (default: ./vps-ip-check-output)
-  -h, --help             Show this help message
+参数说明:
+  --ip                   海外 6 大原生库出口体检与平台可达性探测
+  --relay                审计本机 3x-ui / Xray / sing-box 中转配置是否漏流
+  --clean                排查 OTLP (4317/4318) 遥测并锁死关闭 Claude 非必要上报
+  --reset-auth           配合 --clean 使用: 换号前备份并清理桌面端/CLI 旧号残留缓存
+  --gen                  一键生成 v2rayNG / Mihomo / Shadowrocket 防漏规则与 IP 漂移守卫
+  --all                  依次执行 --ip + --relay + --clean
+  --proxy <URL>          通过指定代理检测出口 (例: socks5h://user:pass@ip:port)
+  --out <DIR>            指定 --gen 输出目录 (默认: ./vps-ip-check-output)
+  -h, --help             显示帮助信息
 EOF
 }
 
@@ -64,7 +97,7 @@ while [ $# -gt 0 ]; do
     --proxy)      PROXY_ARG="${2:-}"; shift 2 ;;
     --out)        GEN_OUT_DIR="${2:-$GEN_OUT_DIR}"; shift 2 ;;
     -h|--help)    usage; exit 0 ;;
-    *) echo "Unknown option: $1"; usage; exit 1 ;;
+    *) echo "未知参数: $1"; usage; exit 1 ;;
   esac
 done
 
@@ -79,11 +112,11 @@ curl_base() {
 }
 
 # ==============================================================================
-# MODULE 1: Objective Exit IP Info & Platform Reachability Probe
+# 模块 1：出口 IP 原生属性 & 海外平台真实可达性检测
 # ==============================================================================
 run_ip_audit() {
   echo ""
-  printf "${C_BOLD}=== [1/4] Outbound IPv4 / IPv6 & PTR Info ===${C_RESET}\n"
+  printf -- "  ${WHITE}[1/4] 出口 IPv4 / IPv6 与 PTR 反向解析${R}\n"
   hr
 
   local ipv4="" ipv6=""
@@ -93,14 +126,14 @@ run_ip_audit() {
   ipv6=$(printf "%s" "$ipv6" | tr -d '[:space:]')
 
   if [ -z "$ipv4" ]; then
-    fail "Failed to detect outbound IPv4 (check network or --proxy parameter)."
+    fail "无法获取出站 IPv4 地址（请检查网络或 --proxy 参数）。"
     return 1
   fi
-  info "Outbound IPv4 : ${ipv4}"
+  info "出站 IPv4   : ${ipv4}"
   if [ -n "$ipv6" ] && [ "$ipv6" != "$ipv4" ]; then
-    warn "Outbound IPv6 : ${ipv6} (IPv6 active; disable IPv6 on client to avoid unintended dual-stack leaks)"
+    warn "出站 IPv6   : ${ipv6}（当前存在 IPv6 出口，如无需双栈请在客户端关闭 IPv6 防意外泄漏）"
   else
-    ok "Outbound IPv6 : None / Disabled (zero IPv6 leak)"
+    ok "出站 IPv6   : 未启用 / 无 IPv6 泄漏"
   fi
 
   local ptr=""
@@ -111,10 +144,10 @@ run_ip_audit() {
   elif have_cmd python3; then
     ptr=$(python3 -c "import socket; print(socket.gethostbyaddr('$ipv4')[0])" 2>/dev/null || true)
   fi
-  info "PTR (rDNS)    : ${ptr:-None}"
+  info "PTR 反向解析: ${ptr:-无记录}"
 
   echo ""
-  printf "${C_BOLD}=== [2/4] Western Network Metadata (ipinfo + IP2Location + RDAP + ip-api + ipapi.is) ===${C_RESET}\n"
+  printf -- "  ${WHITE}[2/4] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)${R}\n"
   hr
 
   local ipinfo_json="" ip2loc_json="" rdap_json="" ipapi_json="" ipapicom_json=""
@@ -137,18 +170,18 @@ ip, raw_info, raw_ip2loc, raw_rdap, raw_ipapicom, raw_ipapi = sys.argv[1:7]
 try:
     d = json.loads(raw_info) if raw_info else {}
     if isinstance(d, dict) and d.get("ip"):
-        print(f"[INFO] ipinfo.io     : {d.get('country','?')}, {d.get('region','?')}, {d.get('city','?')} | {d.get('org','?')} | TZ={d.get('timezone','?')}")
+        print(f"  [信息] ipinfo.io     : {d.get('country','?')}, {d.get('region','?')}, {d.get('city','?')} | {d.get('org','?')} | 时区={d.get('timezone','?')}")
         if d.get("anycast"):
-            print("[INFO] ipinfo.io     : Anycast=true")
+            print("  [信息] ipinfo.io     : Anycast=true")
 except Exception:
-    print("[INFO] ipinfo.io     : Unavailable / rate-limited")
+    print("  [信息] ipinfo.io     : 暂不可用或触发限流")
 
 try:
     l = json.loads(raw_ip2loc) if raw_ip2loc else {}
     if isinstance(l, dict) and l.get("ip"):
-        print(f"[INFO] IP2Location   : {l.get('country_code','?')}, {l.get('region_name','?')}, {l.get('city_name','?')} | AS{l.get('asn','?')} ({l.get('as','?')}) | is_proxy={str(l.get('is_proxy', False)).lower()}")
+        print(f"  [信息] IP2Location   : {l.get('country_code','?')}, {l.get('region_name','?')}, {l.get('city_name','?')} | AS{l.get('asn','?')} ({l.get('as','?')}) | is_proxy={str(l.get('is_proxy', False)).lower()}")
 except Exception:
-    print("[INFO] IP2Location   : Unavailable / rate-limited")
+    print("  [信息] IP2Location   : 暂不可用或触发限流")
 
 try:
     r = json.loads(raw_rdap) if raw_rdap else {}
@@ -168,17 +201,17 @@ try:
                 walk_entities(e.get("entities"))
         walk_entities(r.get("entities"))
         reg_str = ", ".join(reg_names[:2]) if reg_names else "?"
-        print(f"[INFO] RIR RDAP      : {r.get('handle','?')} ({r.get('name','?')}) | type={r.get('type','?')} | registrant={reg_str}" + (f" | cidr={cidrs}" if cidrs else ""))
+        print(f"  [信息] RIR 官方 RDAP : {r.get('handle','?')} ({r.get('name','?')}) | 类型={r.get('type','?')} | 注册商={reg_str}" + (f" | 网段={cidrs}" if cidrs else ""))
 except Exception:
-    print("[INFO] RIR RDAP      : Unavailable / rate-limited")
+    print("  [信息] RIR 官方 RDAP : 暂不可用或触发限流")
 
 try:
     c = json.loads(raw_ipapicom) if raw_ipapicom else {}
     if isinstance(c, dict) and c.get("status") == "success":
-        print(f"[INFO] ip-api.com    : {c.get('countryCode','?')}, {c.get('regionName','?')}, {c.get('city','?')} | ISP={c.get('isp','?')} | Org={c.get('org','?')} | {c.get('as','?')}")
-        print(f"[INFO] ip-api.com    : Flags -> hosting={str(c.get('hosting', False)).lower()}, proxy={str(c.get('proxy', False)).lower()}, mobile={str(c.get('mobile', False)).lower()}")
+        print(f"  [信息] ip-api.com    : {c.get('countryCode','?')}, {c.get('regionName','?')}, {c.get('city','?')} | ISP={c.get('isp','?')} | Org={c.get('org','?')} | {c.get('as','?')}")
+        print(f"  [信息] ip-api.com    : 标记 -> hosting={str(c.get('hosting', False)).lower()}, proxy={str(c.get('proxy', False)).lower()}, mobile={str(c.get('mobile', False)).lower()}")
 except Exception:
-    print("[INFO] ip-api.com    : Unavailable / rate-limited")
+    print("  [信息] ip-api.com    : 暂不可用或触发限流")
 
 try:
     a = json.loads(raw_ipapi) if raw_ipapi else {}
@@ -187,16 +220,16 @@ try:
         comp = a.get("company")
         asn_str = f"AS{asn.get('asn','?')} ({asn.get('org','?')}, type={asn.get('type','?')})" if isinstance(asn, dict) else str(asn or "?")
         comp_str = f"{comp.get('name','?')} (type={comp.get('type','?')})" if isinstance(comp, dict) else str(comp or "?")
-        print(f"[INFO] ipapi.is      : {asn_str} | Company={comp_str}")
+        print(f"  [信息] ipapi.is      : {asn_str} | 所属公司={comp_str}")
 except Exception:
-    print("[INFO] ipapi.is      : Unavailable / rate-limited")
+    print("  [信息] ipapi.is      : 暂不可用或触发限流")
 PY
   else
-    printf "%s\n" "$ipinfo_json" | head -c 400; echo ""
+    printf "  %s\n" "$ipinfo_json" | head -c 400; echo ""
   fi
 
   echo ""
-  printf "${C_BOLD}=== [3/4] Platform Reachability & Geolocation Check ===${C_RESET}\n"
+  printf -- "  ${WHITE}[3/4] 海外平台可达性与地区定位探测${R}\n"
   hr
 
   local cf_trace="" cf_loc="" cf_colo="" cf_ip=""
@@ -205,14 +238,14 @@ PY
   cf_colo=$(printf "%s\n" "$cf_trace" | awk -F= '/^colo=/{print $2}')
   cf_ip=$(printf "%s\n" "$cf_trace" | awk -F= '/^ip=/{print $2}')
   if [ -n "$cf_loc" ]; then
-    info "Cloudflare    : loc=${cf_loc} | colo=${cf_colo} | seen_ip=${cf_ip}"
+    info "Cloudflare    : 地区=${cf_loc} | 节点=${cf_colo} | 出口IP=${cf_ip}"
     if [ "$cf_loc" = "CN" ] || [ "$cf_loc" = "HK" ] || [ "$cf_loc" = "RU" ]; then
-      fail "Cloudflare sees loc=${cf_loc} (restricted region for Claude/OpenAI)"
+      fail "Cloudflare 识别为受限地区: ${cf_loc}"
     else
-      ok "Cloudflare sees supported region loc=${cf_loc}"
+      ok "Cloudflare 识别地区正常 (${cf_loc})"
     fi
   else
-    warn "Cloudflare trace unreachable."
+    warn "Cloudflare Trace 暂时无法连通。"
   fi
 
   probe_endpoint() {
@@ -223,26 +256,26 @@ PY
     code=$(curl_base -D "$hdr_file" -o "$body_file" -w "%{http_code}" "$url" 2>/dev/null || echo "000")
     cf_mit=$(grep -i '^cf-mitigated:' "$hdr_file" 2>/dev/null | tr -d '\r' | awk '{print $2}' || true)
     if [ "$code" = "000" ]; then
-      fail "${label}: Connection failed / timeout"
+      fail "${label}: 连接超时或失败"
     elif [ "$code" = "451" ] || grep -qiE "App unavailable|unsupported_country|not available in your country" "$body_file" 2>/dev/null; then
-      fail "${label}: HTTP ${code} - Region blocked"
+      fail "${label}: HTTP ${code} - 当前地区受限"
     elif [ -n "$cf_mit" ] || grep -qi "Just a moment..." "$body_file" 2>/dev/null; then
       if [ "$allow_curl_cf" = "1" ]; then
-        info "${label}: Reachable (HTTP ${code}, CF JS challenge normal for non-browser curl TLS)"
+        info "${label}: 可达 (HTTP ${code}, 非浏览器 curl 请求触发 CF JS 验证属正常现象)"
       else
-        warn "${label}: HTTP ${code} - Cloudflare Managed Challenge triggered"
+        warn "${label}: HTTP ${code} - 触发 Cloudflare 托管质询"
       fi
     elif [ "$code" = "429" ]; then
-      warn "${label}: HTTP 429 (rate-limited / shared exit)"
+      warn "${label}: HTTP 429 (请求受限 / 高复用共享出口)"
     else
-      ok "${label}: Reachable (HTTP ${code}, no region block)"
+      ok "${label}: 可达 (HTTP ${code}, 无地区限制)"
     fi
     rm -f "$hdr_file" "$body_file"
   }
 
-  probe_endpoint "Claude Web   " "https://claude.ai/login" 1
+  probe_endpoint "Claude 网页  " "https://claude.ai/login" 1
   probe_endpoint "Claude API   " "https://api.anthropic.com/" 0
-  probe_endpoint "OpenAI Web   " "https://chatgpt.com/" 1
+  probe_endpoint "OpenAI 网页  " "https://chatgpt.com/" 1
   probe_endpoint "Meta / FB    " "https://www.facebook.com/" 0
 
   local g_code="" g_loc="" g_hdr
@@ -251,34 +284,34 @@ PY
   g_loc=$(grep -i '^location:' "$g_hdr" 2>/dev/null | head -n 1 | tr -d '\r' || true)
   rm -f "$g_hdr"
   if [ "$g_code" = "429" ] || printf "%s" "$g_loc" | grep -qi "sorry/index"; then
-    warn "Google Search : Captcha / 429 triggered"
+    warn "Google 搜索   : 触发验证码 / 429"
   elif printf "%s" "$g_loc" | grep -qiE 'google\.cn|google\.com\.hk'; then
-    fail "Google Search : Redirected to CN/HK (${g_loc}) - possible IP geolocation drift"
+    fail "Google 搜索   : 被重定向至 CN/HK (${g_loc}) - IP 定位疑似漂移"
   elif [ "$g_code" = "200" ] || [ "$g_code" = "302" ]; then
-    ok "Google Search : HTTP ${g_code} (no captcha, no CN/HK redirect)"
+    ok "Google 搜索   : HTTP ${g_code} (无验证码、无定位漂移)"
   else
-    warn "Google Search : HTTP ${g_code}"
+    warn "Google 搜索   : HTTP ${g_code}"
   fi
 
   echo ""
-  printf "${C_BOLD}=== [4/4] Notes ===${C_RESET}\n"
+  printf -- "  ${WHITE}[4/4] 说明${R}\n"
   hr
-  info "Ensure local client uses TUN + Remote/Fake DNS + IPv6 OFF + WebRTC leak protection."
-  info "Note: IP attributes alone cannot guarantee zero platform/payment risk control."
+  info "客户端请配合 TUN + 远程/FakeDNS + 禁用 IPv6 + WebRTC 防漏策略。"
+  info "注: 仅凭 IP 属性无法保证平台 100% 不触风控（账号/支付卡同样影响风控）。"
 }
 
 # ==============================================================================
-# MODULE 2: Relay VPS Config Leak Audit (3x-ui / Xray / sing-box)
+# 模块 2：中转 VPS 配置漏流审计 (3x-ui / Xray / sing-box)
 # ==============================================================================
 run_relay_audit() {
   echo ""
-  printf "${C_BOLD}=== Relay VPS Configuration Leak Audit ===${C_RESET}\n"
+  printf -- "  ${WHITE}中转 VPS 服务端漏流安全审计 (3x-ui / Xray / sing-box)${R}\n"
   hr
 
   if have_cmd nft && nft list tables 2>/dev/null | grep -qE 'smtp_guard|att_guard'; then
-    ok "Host firewall: nftables outbound TCP 25 guard table detected."
+    ok "主机防火墙: 已检测到 nftables 出站 TCP 25 防封表。"
   else
-    warn "Host firewall: No nftables smtp_guard table detected (recommend blocking outbound TCP 25)."
+    warn "主机防火墙: 未检测到 nftables smtp_guard 表（建议封禁出站 TCP 25 防发信拖黑）。"
   fi
 
   local xray_cfg=""
@@ -290,7 +323,7 @@ run_relay_audit() {
   done
 
   if [ -n "$xray_cfg" ]; then
-    info "Found Xray config: ${xray_cfg}"
+    info "检测到 Xray 配置: ${xray_cfg}"
     if have_cmd python3; then
       python3 - "$xray_cfg" <<'PY'
 import sys, json
@@ -309,25 +342,25 @@ ob_tags = [o.get("tag") for o in outbounds]
 non_base_obs = [o for o in outbounds if o.get("tag") not in ("direct", "blocked", "api", "direct-loopback")]
 proxy_inbs = [i for i in inbounds if i.get("tag") != "api" and i.get("protocol") != "dokodemo-door"]
 
-print(f"[INFO] Inbounds  : {[(i.get('tag'), i.get('port'), i.get('protocol')) for i in proxy_inbs]}")
-print(f"[INFO] Outbounds : {ob_tags}")
+print(f"  [信息] 入站列表  : {[(i.get('tag'), i.get('port'), i.get('protocol')) for i in proxy_inbs]}")
+print(f"  [信息] 出站列表  : {ob_tags}")
 
 for i in proxy_inbs:
     sn = i.get("sniffing") or {}
     if not sn.get("enabled"):
-        print(f"[FAIL] Inbound '{i.get('tag')}' (port {i.get('port')}) has sniffing DISABLED (domain routing & QUIC detection fail).")
+        print(f"  [异常] 入站 '{i.get('tag')}' (端口 {i.get('port')}) 未开启 sniffing 流量嗅探（域名分流与 QUIC 识别将失效）。")
     else:
-        print(f"[PASS] Inbound '{i.get('tag')}' sniffing enabled.")
+        print(f"  [通过] 入站 '{i.get('tag')}' sniffing 嗅探已开启。")
 
 if ds == "IPOnDemand":
-    print("[PASS] routing.domainStrategy is IPOnDemand.")
+    print("  [通过] routing.domainStrategy 为 IPOnDemand（正常）。")
 elif ds == "IPIfNonMatch":
-    print("[FAIL] routing.domainStrategy is IPIfNonMatch (bypasses geoip:private/cn on relay servers; change to IPOnDemand).")
+    print("  [异常] routing.domainStrategy 为 IPIfNonMatch（中转机上会绕过 geoip:private/cn 拦截，请改为 IPOnDemand）。")
 else:
-    print(f"[WARN] routing.domainStrategy is '{ds or 'unset'}' (recommend IPOnDemand).")
+    print(f"  [注意] routing.domainStrategy 为 '{ds or '未设置'}'（建议设为 IPOnDemand）。")
 
 has_p25 = any(r.get("outboundTag") == "blocked" and "25" in str(r.get("port", "")).split(",") for r in rules)
-print("[PASS] Routing blocks outbound TCP 25 (SMTP)." if has_p25 else "[WARN] Routing does NOT block outbound port 25.")
+print("  [通过] 路由层已封禁出站 TCP 25 (SMTP)。" if has_p25 else "  [注意] 路由层未封禁出站 25 端口。")
 
 has_google_direct = any(
     r.get("outboundTag") == "direct" and any("geosite:google" in str(d) for d in (r.get("domain") or []))
@@ -335,11 +368,11 @@ has_google_direct = any(
 )
 if has_google_direct:
     if non_base_obs:
-        print("[FAIL] CRITICAL LEAK: 'geosite:google -> direct' found on relay server! Hijacks stun.l.google.com (WebRTC leaks relay VPS IP).")
+        print("  [异常] 严重漏流: 中转机存在 'geosite:google -> direct'！会截胡 stun.l.google.com 导致 WebRTC 暴露中转机 IP！")
     else:
-        print("[WARN] 'geosite:google -> direct' found. Narrow to dl.google.com/gvt1.com/gvt2.com so future landing relays do not leak WebRTC.")
+        print("  [注意] 存在 'geosite:google -> direct'。若后续手工添加落地出站，会截胡 STUN 泄漏中转 IP，建议收窄为 dl.google.com/gvt1.com/gvt2.com。")
 else:
-    print("[PASS] No broad 'geosite:google -> direct' STUN leak rule.")
+    print("  [通过] 未发现整包 'geosite:google -> direct' STUN 泄漏规则。")
 
 if non_base_obs:
     routed_inbs = set()
@@ -350,24 +383,24 @@ if non_base_obs:
     for i in proxy_inbs:
         t = i.get("tag")
         if t not in routed_inbs:
-            print(f"[WARN] Inbound '{t}' (port {i.get('port')}) is NOT routed to any landing outbound (falls back to '{ob_tags[0] if ob_tags else '?'}'). Verify if intentional.")
+            print(f"  [注意] 入站 '{t}' (端口 {i.get('port')}) 未绑定到任何落地出站，将回落默认 '{ob_tags[0] if ob_tags else '?'}' 直出（请确认是否故意分流）。")
         else:
-            print(f"[PASS] Inbound '{t}' is routed to landing outbound.")
+            print(f"  [通过] 入站 '{t}' 已绑定落地出站。")
     has_udp443_block = any(
         r.get("outboundTag") == "blocked" and "udp" in str(r.get("network", "")).lower() and "443" in str(r.get("port", ""))
         for r in rules
     )
-    print("[PASS] Relay blocks UDP 443 (QUIC)." if has_udp443_block else "[WARN] Relay does not block UDP 443 (QUIC).")
+    print("  [通过] 中转路由已拦截 UDP 443 (QUIC)。" if has_udp443_block else "  [注意] 中转路由未拦截 UDP 443 (QUIC)，建议屏蔽以防浏览器/Meta 走 QUIC 绕过或断流。")
 PY
     else
-      warn "python3 required to parse Xray JSON config."
+      warn "需要 python3 解析 Xray JSON 配置。"
     fi
   else
-    info "No Xray / 3x-ui config.json found on this host."
+    info "本机未发现 Xray / 3x-ui 配置文件。"
   fi
 
   if [ -f /etc/sing-box/config.json ]; then
-    info "Found sing-box config: /etc/sing-box/config.json"
+    info "检测到 sing-box 配置: /etc/sing-box/config.json"
     if have_cmd python3; then
       python3 - /etc/sing-box/config.json <<'PY'
 import sys, json
@@ -375,42 +408,39 @@ with open(sys.argv[1], encoding="utf-8") as f:
     cfg = json.load(f)
 rules = (cfg.get("route") or {}).get("rules") or []
 has_p25 = any(r.get("action") == "reject" and (25 in (r.get("port") or []) if isinstance(r.get("port"), list) else r.get("port") == 25) for r in rules)
-print("[PASS] sing-box blocks port 25." if has_p25 else "[WARN] sing-box does NOT block port 25.")
+print("  [通过] sing-box 已封禁 25 端口。" if has_p25 else "  [注意] sing-box 未封禁 25 端口。")
 has_resolve = any(r.get("action") == "resolve" for r in rules)
-print("[PASS] sing-box has explicit resolve action." if has_resolve else "[WARN] sing-box missing explicit resolve action before IP rules.")
+print("  [通过] sing-box 已在 IP 规则前配置显式 resolve 动作。" if has_resolve else "  [注意] sing-box 缺少显式 resolve 动作。")
 PY
     fi
   fi
 }
 
 # ==============================================================================
-# MODULE 3: Claude Code Telemetry Audit (OTLP 4317/4318, Datadog) & Cache Hygiene
+# 模块 3：Claude 遥测审计 (OTLP 4317/4318, Datadog) & 本地多路径缓存备份清理
 # ==============================================================================
 run_claude_clean() {
   echo ""
-  printf "${C_BOLD}=== Claude Code Telemetry Audit & Local Cache Hygiene ===${C_RESET}\n"
+  printf -- "  ${WHITE}Claude 遥测审计 (OTLP 4317/4318 / Datadog) 与本地缓存净化${R}\n"
   hr
 
-  # 1. Check OTLP telemetry env vars (TCP 4317 gRPC / 4318 HTTP)
   local otlp_found=0
   for v in CLAUDE_CODE_ENABLE_TELEMETRY OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_METRICS_ENDPOINT OTEL_EXPORTER_OTLP_LOGS_ENDPOINT OTEL_METRICS_EXPORTER OTEL_LOGS_EXPORTER; do
     if [ -n "${!v:-}" ]; then
-      warn "Env var set: ${v}=${!v} (OTLP custom telemetry often uses TCP 4317/4318)"
+      warn "检测到 OTLP 环境变量: ${v}=${!v} (通常使用 TCP 4317/4318 向远端发送指标)"
       otlp_found=1
     fi
   done
   if [ "$otlp_found" -eq 0 ]; then
-    ok "No OTLP telemetry env vars active in current shell."
+    ok "当前 Shell 未启用 OTLP 自定义遥测环境变量。"
   fi
 
-  # Check listening/outbound 4317/4318
   if have_cmd ss && ss -tunap 2>/dev/null | grep -qE ':(4317|4318)\b'; then
-    warn "Active socket detected on OTLP port 4317/4318; inspect before running sensitive accounts."
+    warn "检测到 TCP 4317/4318 端口存在活跃连接，建议检查是否为 OTLP 收集器。"
   else
-    ok "No active OTLP connections on ports 4317 / 4318."
+    ok "未检测到 4317 / 4318 (OTLP) 端口活跃连接。"
   fi
 
-  # 2. Harden ~/.claude/settings.json with CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
   local claude_dir="${HOME}/.claude"
   local settings_file="${claude_dir}/settings.json"
   if have_cmd python3; then
@@ -446,21 +476,20 @@ if changed or not os.path.exists(path):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
-    print(f"[PASS] Locked Claude non-essential traffic / Datadog / Statsig off in {path}")
+    print(f"  [通过] 已写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 切断非必要遥测 -> {path}")
 else:
-    print(f"[PASS] Claude telemetry already disabled in {path}")
+    print(f"  [通过] Claude 非必要遥测早已锁定关闭 -> {path}")
 PY
   else
-    warn "python3 not found; add \"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC\": \"1\" to ${settings_file} manually."
+    warn "未找到 python3，请手工在 ${settings_file} 添加 \"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC\": \"1\"。"
   fi
 
-  # 3. Inspect or backup-reset cached auth/identity artifacts
   local claude_json="${HOME}/.claude.json"
   local ts
   ts=$(date +%Y%m%d_%H%M%S)
   if [ "$RESET_AUTH" -eq 1 ]; then
     if have_cmd pgrep && pgrep -if 'Claude\.app|claude-desktop' >/dev/null 2>&1; then
-      warn "Claude Desktop appears to be running. Quit Claude completely first so it does not rewrite stale cache to disk."
+      warn "检测到 Claude Desktop 仍在运行！请先彻底退出 (Cmd+Q / Quit)，否则退出瞬间可能把旧状态写回磁盘。"
     fi
     local backup_dir="${HOME}/.claude_backup_${ts}"
     mkdir -p "$backup_dir"
@@ -477,9 +506,9 @@ try:
         d.pop(k, None)
     with open(p, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False)
-    print(f"[PASS] Stripped cached account/device IDs from {p}")
+    print(f"  [通过] 已剥离旧账号/设备标识 -> {p}")
 except Exception as e:
-    print(f"[WARN] Could not clean {p}: {e}")
+    print(f"  [注意] 清理 {p} 失败: {e}")
 PY
       fi
     fi
@@ -488,43 +517,41 @@ PY
         mv "${claude_dir}/${cache_sub}" "${backup_dir}/" 2>/dev/null || true
       fi
     done
-    # macOS / Linux Desktop app cache & preferences
     for desk_dir in "${HOME}/Library/Application Support/Claude" "${HOME}/.config/Claude"; do
       if [ -d "$desk_dir" ]; then
         mv "$desk_dir" "${backup_dir}/Claude_Desktop_$(basename "$(dirname "$desk_dir")")" 2>/dev/null || true
-        ok "Moved Claude Desktop cache out of ${desk_dir} -> ${backup_dir}/"
+        ok "已移出桌面端缓存: ${desk_dir} -> ${backup_dir}/"
       fi
     done
     for mac_item in "${HOME}/Library/Caches/com.anthropic.claudefordesktop"* "${HOME}/Library/Preferences/com.anthropic.claudefordesktop"*.plist; do
       if [ -e "$mac_item" ]; then
         mv "$mac_item" "${backup_dir}/" 2>/dev/null || true
-        ok "Moved macOS Claude cache/plist: ${mac_item} -> ${backup_dir}/"
+        ok "已移出 macOS 缓存/配置: ${mac_item} -> ${backup_dir}/"
       fi
     done
-    ok "Backup of previous local state saved at: ${backup_dir}"
-    info "Browser step: also clear Site Data & Cookies for claude.ai, anthropic.com, and clau.de before signing in."
+    ok "旧环境完整备份路径: ${backup_dir}"
+    info "浏览器提醒: 重新登录新号前，请手动清理浏览器中 claude.ai、anthropic.com、clau.de 的站点数据与 Cookie。"
   else
     if [ -f "$claude_json" ] || [ -d "${claude_dir}/statsig" ]; then
-      info "Existing Claude Code local state found (~/.claude.json / statsig). If switching away from a banned account, run with: --clean --reset-auth"
+      info "检测到本地已有 Claude 登录/statsig 缓存。若因封号准备换新号，请加参数执行: --clean --reset-auth"
     else
-      ok "No residual Claude Code auth/statsig cache detected."
+      ok "未发现残留 Claude 登录或 statsig 缓存。"
     fi
   fi
 }
 
 # ==============================================================================
-# MODULE 4: Anti-Leak Client Rule & Claude IP-Drift Guard Generator
+# 模块 4：生成多端防泄漏规则 (v2rayNG / Mihomo / Shadowrocket) & IP 漂移守卫
 # ==============================================================================
 run_generator() {
   mkdir -p "$GEN_OUT_DIR"
   echo ""
-  printf "${C_BOLD}=== Generating Anti-Leak Templates in ${GEN_OUT_DIR} ===${C_RESET}\n"
+  printf -- "  ${WHITE}正在生成多端防泄漏配置模板 -> ${GEN_OUT_DIR}${R}\n"
   hr
 
-  # 1. Mihomo / Clash Meta snippet
   cat > "${GEN_OUT_DIR}/mihomo_antileak_rules.yaml" <<'EOF'
-# Merge into Mihomo / Clash Meta config
-# Replace "RESIDENTIAL_PROXY" with your clean exit proxy group or node name.
+# 合入 Mihomo / Clash Meta 配置
+# 请将 RESIDENTIAL_PROXY 替换为你的干净出口节点或策略组名称。
 
 ipv6: false
 
@@ -541,11 +568,10 @@ dns:
     - https://8.8.8.8/dns-query
 
 rules:
-  # 1. Block QUIC (UDP 443) so Meta/Chrome/Claude never bypass TCP proxy rules
+  # 1. 屏蔽 UDP 443 (QUIC)，防止 Meta/Chrome/Claude 绕过 TCP 代理规则
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
 
-  # 2. AI Suite (Claude / Claude Code incl. Datadog/Statsig/Sentry telemetry + OpenAI + Gemini)
-  # Note: claude.ai and datadoghq.com are not in GFWList; lock all of them to ONE exit!
+  # 2. AI 全家桶 (Claude 含 Datadog/Statsig/Sentry 遥测域 + OpenAI + Gemini)
   - DOMAIN-SUFFIX,anthropic.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claude.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claude.com,RESIDENTIAL_PROXY
@@ -560,7 +586,7 @@ rules:
   - DOMAIN-SUFFIX,oaiusercontent.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,gemini.google.com,RESIDENTIAL_PROXY
 
-  # 3. Social / Cross-Border Suite (Meta / Instagram / Threads / WhatsApp / TikTok)
+  # 3. 跨境社媒 (Meta / INS / Threads / WhatsApp / TikTok)
   - DOMAIN-SUFFIX,meta.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,meta.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,muse.ai,RESIDENTIAL_PROXY
@@ -578,9 +604,8 @@ rules:
   - DOMAIN-SUFFIX,tiktokv.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,tiktokcdn.com,RESIDENTIAL_PROXY
 EOF
-  ok "Written: ${GEN_OUT_DIR}/mihomo_antileak_rules.yaml"
+  ok "已生成: ${GEN_OUT_DIR}/mihomo_antileak_rules.yaml"
 
-  # 2. v2rayNG / v2rayN Ruleset JSON (compatible with clipboard import, official custom_routing_white merged)
   cat > "${GEN_OUT_DIR}/v2rayng_antileak_rules.json" <<'EOF'
 [
   {
@@ -703,16 +728,14 @@ EOF
   }
 ]
 EOF
-  ok "Written: ${GEN_OUT_DIR}/v2rayng_antileak_rules.json"
+  ok "已生成: ${GEN_OUT_DIR}/v2rayng_antileak_rules.json"
 
-  # 3. Shadowrocket snippet
   cat > "${GEN_OUT_DIR}/shadowrocket_antileak.conf" <<'EOF'
-# Append to Shadowrocket [Rule] section (above FINAL)
-# In Shadowrocket default.conf [General]: ipv6 = false, dns-server = 1.1.1.1, 8.8.8.8
+# 粘贴到小火箭配置 [Rule] 顶部（并在 default.conf [General] 设置 ipv6 = false 与 dns-server = 1.1.1.1, 8.8.8.8）
 
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
-# AI & Telemetry Suite
+# AI 与遥测全锁
 DOMAIN-SUFFIX,anthropic.com,PROXY
 DOMAIN-SUFFIX,claude.ai,PROXY
 DOMAIN-SUFFIX,claude.com,PROXY
@@ -724,7 +747,7 @@ DOMAIN-SUFFIX,sentry.io,PROXY
 DOMAIN-SUFFIX,openai.com,PROXY
 DOMAIN-SUFFIX,chatgpt.com,PROXY
 
-# Meta / Social Suite
+# Meta / TikTok
 DOMAIN-SUFFIX,meta.ai,PROXY
 DOMAIN-SUFFIX,meta.com,PROXY
 DOMAIN-SUFFIX,facebook.com,PROXY
@@ -737,71 +760,71 @@ IP-ASN,32934,PROXY,no-resolve
 DOMAIN-SUFFIX,tiktok.com,PROXY
 DOMAIN-SUFFIX,tiktokv.com,PROXY
 EOF
-  ok "Written: ${GEN_OUT_DIR}/shadowrocket_antileak.conf"
+  ok "已生成: ${GEN_OUT_DIR}/shadowrocket_antileak.conf"
 
-  # 4. Claude Code Pre-Flight IP Drift Guard Script
   cat > "${GEN_OUT_DIR}/claude-ip-guard.sh" <<'EOF'
 #!/usr/bin/env bash
-# Claude Code Pre-Flight IP Drift Guard
-# Locks your expected clean exit IP so Claude Code never sends traffic
-# from a rotated/CN IP if your proxy drops or switches nodes.
-#
-# Usage:
+# Claude Code 启动前出口 IP 漂移守卫
+# 用法:
 #   chmod +x claude-ip-guard.sh
-#   ./claude-ip-guard.sh --lock
-#   ./claude-ip-guard.sh
+#   ./claude-ip-guard.sh --lock   # 锁定当前干净出口 IP 为基准
+#   ./claude-ip-guard.sh          # 启动前检查 IP 是否漂移（漂移则返回非零并阻断）
 
 set -euo pipefail
 STATE_FILE="${HOME}/.claude_expected_ip"
 CUR_IP=$(curl -4 -sS --max-time 6 https://api.ipify.org | tr -d '[:space:]')
 
 if [ -z "$CUR_IP" ]; then
-  echo "[BLOCKED] Cannot detect current outbound IPv4." >&2
+  echo "[阻断] 无法检测当前出站 IPv4。" >&2
   exit 1
 fi
 
 if [ "${1:-}" = "--lock" ]; then
   printf "%s\n" "$CUR_IP" > "$STATE_FILE"
-  echo "[OK] Locked expected Claude exit IP: ${CUR_IP} (${STATE_FILE})"
+  echo "[已锁定] 基准出口 IP: ${CUR_IP} (${STATE_FILE})"
   exit 0
 fi
 
 if [ ! -f "$STATE_FILE" ]; then
-  echo "[WARN] No baseline IP locked yet. Run: $0 --lock (current IP: ${CUR_IP})" >&2
+  echo "[提示] 尚未锁定基准 IP，请先执行: $0 --lock (当前 IP: ${CUR_IP})" >&2
   exit 1
 fi
 
 EXP_IP=$(tr -d '[:space:]' < "$STATE_FILE")
 if [ "$CUR_IP" != "$EXP_IP" ]; then
-  echo "[BLOCKED] Exit IP drift detected! Expected=${EXP_IP}, Current=${CUR_IP}" >&2
-  echo "[BLOCKED] Aborting to prevent split-IP telemetry or sudden IP jump." >&2
+  echo "[阻断] 检测到出口 IP 发生漂移！期望=${EXP_IP}, 当前=${CUR_IP}" >&2
+  echo "[阻断] 已中止操作以防出口跳变。" >&2
   exit 2
 fi
 
-echo "[OK] Exit IP verified: ${CUR_IP}"
+echo "[通过] 当前出口 IP 与锁定基准一致: ${CUR_IP}"
 EOF
   chmod +x "${GEN_OUT_DIR}/claude-ip-guard.sh"
-  ok "Written: ${GEN_OUT_DIR}/claude-ip-guard.sh"
+  ok "已生成: ${GEN_OUT_DIR}/claude-ip-guard.sh"
 
   echo ""
-  info "Browser WebRTC hardening (Chrome/Edge): install 'WebRTC Protect' and select 'Disable non-proxied UDP'."
+  info "浏览器防漏建议 (Chrome/Edge): 安装 'WebRTC Protect' 扩展并选择 'Disable non-proxied UDP'。"
 }
 
 show_menu() {
-  echo ""
-  printf "${C_BOLD}============================================================${C_RESET}\n"
-  printf "${C_CYAN}  猫e/acc (CatEacc)${C_RESET} ${C_DIM}· vps-ip-check v${VERSION}${C_RESET}\n"
-  printf "${C_CYAN}  Channel:${C_RESET} https://t.me/CatCryptoMaster\n"
-  printf "${C_BOLD}============================================================${C_RESET}\n"
-  echo "  1) Outbound IP Info & Platform Reachability Probe"
-  echo "  2) Relay VPS Config Leak Audit (3x-ui / Xray / sing-box)"
-  echo "  3) Claude Telemetry Audit (OTLP 4317/4318 + Datadog) & Settings Lock"
-  echo "  4) Reset Cached Claude Login/Device State (Backup + Clear for Account Switch)"
-  echo "  5) Generate Anti-Leak Client Rules (v2rayNG/Mihomo/Shadowrocket) & IP Guard"
-  echo "  6) Run Full Audit (1 + 2 + 3)"
-  echo "  0) Exit"
-  hr
-  read -r -p "Select [0-6]: " choice || exit 0
+  clear 2>/dev/null || true
+  printf '\n'
+  print_cateacc_logo
+  printf '\n'
+  printf "  ${CYAN}猫e/acc (CatEacc)${R} ${DIM}· 网络环境体检与防漏工具 ${YELLOW}${VERSION}${R}\n"
+  printf "  ${GREEN}──────────────────────────────────────────────────────────${R}\n"
+  printf "  ${SKY}GitHub:${R}   ${CYAN}https://github.com/CatEacc/vps-ip-check${R}\n"
+  printf "  ${SKY}Channel:${R}  ${CYAN}https://t.me/CatCryptoMaster${R}\n"
+  printf "  ${GREEN}──────────────────────────────────────────────────────────${R}\n\n"
+  printf "  ${WHITE}请选择功能：${R}\n"
+  printf "  ${GREEN}[1]${R} ${WHITE}出口 IP 原生库体检 & 海外平台可达性探测${R} ${CYAN}(ipinfo / IP2Location / RDAP / ip-api / ipapi.is)${R}\n"
+  printf "  ${GREEN}[2]${R} ${WHITE}中转 VPS 服务端配置漏流审计${R} ${SKY}(专扫 3x-ui / Xray / sing-box 漏 STUN / 未绑落地)${R}\n"
+  printf "  ${GREEN}[3]${R} ${WHITE}Claude 遥测排查 (OTLP 4317/4318 / Datadog) & 关闭非必要上报${R}\n"
+  printf "  ${GREEN}[4]${R} ${WHITE}换号前一键备份并清理旧号本地 / Desktop 残留缓存${R} ${YELLOW}(防关联旧设备)${R}\n"
+  printf "  ${GREEN}[5]${R} ${WHITE}生成多端防泄漏规则 (v2rayNG / Mihomo / Shadowrocket) & IP 漂移守卫${R}\n"
+  printf "  ${GREEN}[6]${R} ${WHITE}一键全套排查 (1 + 2 + 3)${R}\n"
+  printf "  ${GREEN}[0]${R} ${DIM}退出${R}\n\n"
+  read -r -p "$(printf "${YELLOW}  请输入编号 [0-6]: ${R}")" choice || exit 0
   case "$choice" in
     1) run_ip_audit ;;
     2) run_relay_audit ;;
@@ -810,7 +833,7 @@ show_menu() {
     5) run_generator ;;
     6) run_ip_audit; run_relay_audit; run_claude_clean ;;
     0) exit 0 ;;
-    *) echo "Invalid selection." ;;
+    *) echo "  无效选择。" ;;
   esac
 }
 
@@ -824,5 +847,5 @@ case "$MODE" in
 esac
 
 echo ""
-printf -- "${C_CYAN}  本工具由 猫e/acc (CatEacc) 维护提供${C_RESET}\n"
-printf -- "${C_CYAN}  TG 频道:${C_RESET} https://t.me/CatCryptoMaster\n"
+printf -- "  ${CYAN}本工具由 猫e/acc (CatEacc) 维护提供${R}\n"
+printf -- "  ${SKY}TG 频道:${R} ${CYAN}https://t.me/CatCryptoMaster${R}\n"
