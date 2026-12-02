@@ -144,6 +144,13 @@ run_ip_audit() {
   elif have_cmd python3; then
     ptr=$(python3 -c "import socket; print(socket.gethostbyaddr('$ipv4')[0])" 2>/dev/null || true)
   fi
+  if [ -z "$ptr" ] && have_cmd python3; then
+    local rev_ip=""
+    rev_ip=$(printf "%s" "$ipv4" | awk -F. 'NF==4{print $4"."$3"."$2"."$1".in-addr.arpa"}')
+    if [ -n "$rev_ip" ]; then
+      ptr=$(curl_base -H "Accept: application/dns-json" "https://dns.google/resolve?name=${rev_ip}&type=PTR" 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); ans=[a['data'].rstrip('.') for a in d.get('Answer',[]) if a.get('type')==12]; print(ans[0] if ans else '')" 2>/dev/null || true)
+    fi
+  fi
   info "PTR 反向解析: ${ptr:-无记录}"
 
   echo ""
@@ -157,7 +164,7 @@ run_ip_audit() {
   fi
   ipinfo_json=$(curl_base -H "Accept: application/json" "https://ipinfo.io/${ipv4}/json" 2>/dev/null || true)
   ip2loc_json=$(curl_base -H "Accept: application/json" "https://api.ip2location.io/?ip=${ipv4}" 2>/dev/null || true)
-  rdap_json=$(curl -sSL --max-time 10 -A "CatEacc-IP-Check/1.1" -H "Accept: application/rdap+json, application/json" "${rdap_proxy[@]}" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
+  rdap_json=$(curl -sSL --max-time 10 -A "CatEacc-IP-Check/1.1" -H "Accept: application/rdap+json, application/json" ${rdap_proxy[@]:+"${rdap_proxy[@]}"} "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
   ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
 

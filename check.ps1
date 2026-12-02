@@ -110,13 +110,38 @@ if ($ipv6 -and ($ipv6 -ne $ipv4)) {
   Write-Pass "出站 IPv6   :" "未启用 / 无 IPv6 泄漏"
 }
 
-$ptr = ""
-try {
-  $h = [System.Net.Dns]::GetHostEntry($ipv4).HostName
-  if ($h -and $h -ne $ipv4) { $ptr = $h }
-} catch {}
+function Get-PtrRecord($ip) {
+  $parts = $ip.Split('.')
+  if ($parts.Count -eq 4) {
+    $rev = "$($parts[3]).$($parts[2]).$($parts[1]).$($parts[0]).in-addr.arpa"
+    foreach ($doh in @(
+      "https://dns.google/resolve?name=$rev&type=PTR",
+      "https://cloudflare-dns.com/dns-query?name=$rev&type=PTR"
+    )) {
+      try {
+        $dArgs = @("-sS", "--max-time", "6", "-H", "Accept: application/dns-json")
+        if ($Proxy) { $dArgs += @("--proxy", $Proxy) }
+        $dArgs += $doh
+        $resp = ((& curl.exe @dArgs 2>$null) -join "`n") | ConvertFrom-Json
+        if ($resp.Answer) {
+          $ans = ($resp.Answer | Where-Object { $_.type -eq 12 } | Select-Object -First 1).data
+          if ($ans) { return $ans.TrimEnd('.') }
+        }
+      } catch {}
+    }
+  }
+  try {
+    $h = [System.Net.Dns]::GetHostEntry($ip).HostName
+    if ($h -and $h -ne $ip) { return $h.TrimEnd('.') }
+  } catch {}
+  return ""
+}
+
+$ptr = Get-PtrRecord $ipv4
+$sumPtrRes = $false
 if ($ptr) {
-  if ($ptr -match '\.(res\.spectrum|sbcglobal|verizon|comcast|wavecable|frontiernet|cox|charter|att|optimum|sonic)\.') {
+  if ($ptr -match '\.(res\.spectrum|sbcglobal|verizon|comcast|wavecable|frontiernet|cox|charter|att|optimum|sonic|lightspeed)\.') {
+    $sumPtrRes = $true
     Write-Info "PTR 反向解析:" "$ptr （带运营商原生住宅/光纤域名解析特征）"
   } else {
     Write-Info "PTR 反向解析:" "$ptr （已配置反向域名）"
@@ -129,13 +154,18 @@ Write-Host ""
 Write-Host "  [2/5] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)" -ForegroundColor Yellow
 Write-Hr
 try {
-  $info = Invoke-WebText "https://ipinfo.io/$ipv4/json" | ConvertFrom-Json
+  $infoArgs = @("-sS", "--max-time", "8", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/json")
+  if ($Proxy) { $infoArgs += @("--proxy", $Proxy) }
+  $infoArgs += "https://ipinfo.io/$ipv4/json"
+  $info = ((& curl.exe @infoArgs 2>$null) -join "`n") | ConvertFrom-Json
   if ($info.ip) {
     $sumCountry = "$($info.country) $($info.city)"
     $sumOrg = "$($info.org)"
     Write-Info "ipinfo.io     :" "$($info.country), $($info.region), $($info.city) | $($info.org) | 时区=$($info.timezone)"
+  } else {
+    Write-Info "ipinfo.io     :" "暂不可用或触发匿名限流"
   }
-} catch { Write-Info "ipinfo.io     :" "暂不可用或触发限流" }
+} catch { Write-Info "ipinfo.io     :" "暂不可用或触发匿名限流" }
 
 try {
   $l = Invoke-WebText "https://api.ip2location.io/?ip=$ipv4" | ConvertFrom-Json
@@ -245,6 +275,25 @@ Probe-Url "Claude API   " "https://api.anthropic.com/" $false
 Probe-Url "OpenAI 网页  " "https://chatgpt.com/" $true
 Probe-Url "Meta / FB    " "https://www.facebook.com/" $false
 
+$gH = [System.IO.Path]::GetTempFileName()
+$gArgs = @("-sS", "--max-time", "10", "-A", $ua, "-D", $gH, "-o", "NUL", "-w", "%{http_code}")
+if ($Proxy) { $gArgs += @("--proxy", $Proxy) }
+$gArgs += "https://www.google.com/search?q=test"
+$gCode = (& curl.exe @gArgs 2>$null)
+$gHdr = Get-Content -Raw $gH -ErrorAction SilentlyContinue
+Remove-Item $gH -Force -ErrorAction SilentlyContinue
+$gLoc = ($gHdr -split "`n" | Where-Object { $_ -match '^location:' } | Select-Object -First 1)
+if ($gCode -eq "429" -or ($gLoc -match 'sorry/index')) {
+  Write-Warn "Google 搜索  :" "触发验证码 / 429 （高复用共享出口）"
+} elseif ($gLoc -match 'google\.cn|google\.com\.hk') {
+  $sumBlockedPlatforms += "Google定位漂移"
+  Write-Fail "Google 搜索  :" "被重定向至 CN/HK （IP 定位疑似漂移）"
+} elseif ($gCode -in @("200", "302")) {
+  Write-Pass "Google 搜索  :" "HTTP $gCode （无验证码、无定位漂移）"
+} else {
+  Write-Warn "Google 搜索  :" "HTTP $gCode"
+}
+
 Write-Host ""
 Write-Host "  [4/5] Windows 本机防漏检查 (本地网卡 DNS / 浏览器 WebRTC 策略)" -ForegroundColor Yellow
 Write-Hr
@@ -260,11 +309,26 @@ if ($cnDns) {
 
 $chromePol = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name "WebRtcIPHandlingPolicy" -ErrorAction SilentlyContinue).WebRtcIPHandlingPolicy
 $edgePol   = (Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Name "WebRtcIPHandlingPolicy" -ErrorAction SilentlyContinue).WebRtcIPHandlingPolicy
+$webrtcExtIds = @("bkmmlbllpjdpgcgdohbaghfaecnddhni", "fjkmabmdepjfammlpliljpnbhleegehm", "eiadekoaikejlgdbkbdfeijglgfdalml")
+$hasExt = $false
+foreach ($ud in @("$env:LOCALAPPDATA\Google\Chrome\User Data", "$env:LOCALAPPDATA\Microsoft\Edge\User Data")) {
+  if (Test-Path $ud) {
+    foreach ($eid in $webrtcExtIds) {
+      if (Get-ChildItem -Path $ud -Recurse -Depth 3 -Directory -Filter $eid -ErrorAction SilentlyContinue | Select-Object -First 1) {
+        $hasExt = $true; break
+      }
+    }
+  }
+  if ($hasExt) { break }
+}
 if ($chromePol -eq "disable_non_proxied_udp" -or $edgePol -eq "disable_non_proxied_udp") {
   $sumWebRtcPol = $true
-  Write-Pass "WebRTC 策略  :" "系统注册表已强制禁用非代理 UDP"
+  Write-Pass "WebRTC 防护  :" "系统注册表已强制禁用非代理 UDP"
+} elseif ($hasExt) {
+  $sumWebRtcPol = $true
+  Write-Pass "WebRTC 防护  :" "已检测到 Chrome/Edge WebRTC 防漏扩展（确认已选 Disable non-proxied UDP）"
 } else {
-  Write-Warn "WebRTC 策略  :" "未设系统策略，建议 Chrome/Edge 装 WebRTC Protect 扩展并选 Disable non-proxied UDP"
+  Write-Warn "WebRTC 防护  :" "未检测到系统策略或扩展，建议 Chrome/Edge 装 WebRTC Protect 并选 Disable non-proxied UDP"
 }
 
 Write-Host ""
@@ -379,25 +443,26 @@ Write-Host ""
 Write-Host "  === 综合体检结论 ===" -ForegroundColor Yellow
 Write-Hr
 if ($sumBlockedPlatforms.Count -eq 0) {
-  Write-Pass "1. 出口与平台:" "当前出口 $ipv4 ($sumCountry | $sumOrg)，Claude / OpenAI / Meta / CF 全部可达无地区封锁。"
+  Write-Pass "1. 出口与平台:" "当前出口 $ipv4 ($sumCountry | $sumOrg)，Claude / OpenAI / Meta / Google / CF 全部可达无地区封锁。"
 } else {
   Write-Fail "1. 出口与平台:" "当前出口 $ipv4 ($sumCountry)，部分受限/失败: $($sumBlockedPlatforms -join ', ')"
 }
+$ptrNote = if ($sumPtrRes) { "且带运营商原生住宅/光纤 PTR ($ptr)，" } elseif ($ptr) { "PTR=$ptr，" } else { "" }
 $ipDesc = if ($sumHosting -eq $true -and $sumProxy -eq $false) {
-  "库归属 $sumOrg ($sumRdapType)，无 proxy 代理标记；ip-api 标有 hosting=true（属商业/托管段标记，能正常过平台即可用，严谨养号/社媒建议用纯住宅段）。"
+  "库归属 $sumOrg ($sumRdapType)，${ptrNote}无 proxy 代理标记；ip-api 标有 hosting=true（属商业/托管段标记，能正常过平台即可用，严谨养号/社媒建议用纯住宅段）。"
 } elseif ($sumHosting -eq $false -and $sumProxy -eq $false) {
-  "库归属 $sumOrg ($sumRdapType)，非机房也非代理段（成色干净）。"
+  "库归属 $sumOrg ($sumRdapType)，${ptrNote}非机房也非代理段（原生干净住宅成色）。"
 } else {
-  "库归属 $sumOrg ($sumRdapType)，hosting=$sumHosting, proxy=$sumProxy。"
+  "库归属 $sumOrg ($sumRdapType)，${ptrNote}hosting=$sumHosting, proxy=$sumProxy。"
 }
 Write-Info "2. IP 画像解读:" $ipDesc
 
 $leakList = @()
-if ($sumIpv6Leak) { $leakList += "存在 IPv6 出口（建议关闭）" }
+if ($sumIpv6Leak) { $leakList += "存在 IPv6 出口（若跑纯 IPv4 规则请关闭）" }
 if ($sumCnDns) { $leakList += "网卡含国内 DNS（需确保已开 TUN+FakeIP）" }
-if (-not $sumWebRtcPol) { $leakList += "WebRTC 未设系统策略（浏览器需开 WebRTC Protect 插件）" }
+if (-not $sumWebRtcPol) { $leakList += "WebRTC 未检测到系统策略或扩展" }
 if ($leakList.Count -eq 0) {
-  Write-Pass "3. 本机防漏项:" "IPv6 / DNS / WebRTC 系统策略全部无异常。"
+  Write-Pass "3. 本机防漏项:" "IPv6 / DNS / WebRTC 防护全部就绪。"
 } else {
   Write-Warn "3. 本机防漏项:" ($leakList -join "；")
 }
