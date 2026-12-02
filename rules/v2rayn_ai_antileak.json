@@ -1,0 +1,94 @@
+[
+  {
+    "remarks": "屏蔽QUIC",
+    "outboundTag": "block",
+    "network": "udp",
+    "port": "443",
+    "enabled": true
+  },
+  {
+    "remarks": "屏蔽STUN",
+    "outboundTag": "block",
+    "domain": [
+      "keyword:stun"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "私网直连",
+    "outboundTag": "direct",
+    "ip": [
+      "geoip:private"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "AI与遥测",
+    "outboundTag": "proxy",
+    "domain": [
+      "domain:anthropic.com",
+      "domain:claude.ai",
+      "domain:claude.com",
+      "domain:clau.de",
+      "domain:claudeusercontent.com",
+      "domain:datadoghq.com",
+      "domain:statsig.com",
+      "domain:sentry.io",
+      "domain:openai.com",
+      "domain:chatgpt.com",
+      "domain:oaistatic.com",
+      "domain:oaiusercontent.com",
+      "domain:gemini.google.com",
+      "domain:generativelanguage.googleapis.com",
+      "domain:cursor.sh",
+      "domain:cursor.com",
+      "geosite:openai",
+      "geosite:anthropic"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "Google社媒",
+    "outboundTag": "proxy",
+    "domain": [
+      "geosite:google",
+      "geosite:telegram",
+      "geosite:meta",
+      "geosite:tiktok",
+      "domain:meta.ai",
+      "domain:threads.net",
+      "domain:threads.com"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "TG_IP",
+    "outboundTag": "proxy",
+    "ip": [
+      "geoip:telegram"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "国内域名",
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:cn"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "国内IP",
+    "outboundTag": "direct",
+    "ip": [
+      "geoip:cn"
+    ],
+    "enabled": true
+  },
+  {
+    "remarks": "海外兜底",
+    "outboundTag": "proxy",
+    "port": "0-65535",
+    "enabled": true
+  }
+]

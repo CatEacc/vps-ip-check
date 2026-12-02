@@ -65,6 +65,16 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 & ([scriptblock]::Create($s)) -Clean -ResetAuth
 ```
 
+## 多端一键导入防漏规则（免手敲）
+
+内置屏蔽 QUIC（UDP 443）、拦截 STUN 防 WebRTC 泄露、锁死 AI 全家桶与 Claude 遥测域（`datadoghq.com` / `statsig.com` / `sentry.io`）、Google / Meta / TikTok 走代理、国内直连：
+
+| 客户端 | 导入方式 | 一键订阅 / 规则 URL |
+| :--- | :--- | :--- |
+| **v2rayN / v2rayNG** | 路由设置 -> 添加 -> **从订阅 Url 中导入规则**（域名解析策略选 `IPIfNonMatch`） | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **Shadowrocket（小火箭）** | 配置 -> 右上角 `+` 粘贴 URL -> 选中启用 -> 全局路由选「配置」 | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf` |
+| **Clash Verge Rev / Mihomo** | 复制规则段合入配置，或直接使用 [vps-clash-runbook](https://github.com/CatEacc/vps-clash-runbook) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
+
 ## 核心解决的 4 类隐形坑
 
 1. **Claude / Claude Code 旁路遥测与“未墙域名直连”问题**
