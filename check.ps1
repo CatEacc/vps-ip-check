@@ -173,7 +173,13 @@ if (-not $foundOtlp) { Write-Pass "No OTLP telemetry environment variables detec
 $claudeDir = Join-Path $env:USERPROFILE ".claude"
 $settingsPath = Join-Path $claudeDir "settings.json"
 $claudeJson = Join-Path $env:USERPROFILE ".claude.json"
-$desktopCache = Join-Path $env:APPDATA "Claude"
+$desktopPaths = @(
+  (Join-Path $env:APPDATA "Claude"),
+  (Join-Path $env:LOCALAPPDATA "Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude"),
+  (Join-Path $env:LOCALAPPDATA "Claude"),
+  (Join-Path $env:LOCALAPPDATA "AnthropicClaude")
+)
+$foundDesktopPaths = $desktopPaths | Where-Object { Test-Path $_ }
 
 if ($Clean) {
   New-Item -ItemType Directory -Force -Path $claudeDir | Out-Null
@@ -190,6 +196,10 @@ if ($Clean) {
   Write-Pass "Locked CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 in $settingsPath"
 
   if ($ResetAuth) {
+    $running = Get-Process -Name "Claude" -ErrorAction SilentlyContinue
+    if ($running) {
+      Write-Warn "Claude.exe is still running! Quit from system tray and end Claude.exe in Task Manager first, otherwise locked cache files cannot be moved."
+    }
     $ts = Get-Date -Format "yyyyMMdd_HHmmss"
     $bakDir = Join-Path $env:USERPROFILE ".claude_backup_$ts"
     New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
@@ -208,11 +218,18 @@ if ($Clean) {
       $p = Join-Path $claudeDir $sub
       if (Test-Path $p) { Move-Item $p $bakDir -Force }
     }
-    if (Test-Path $desktopCache) {
-      Move-Item $desktopCache (Join-Path $bakDir "Claude_Desktop") -Force
-      Write-Pass "Moved Claude Desktop cache out of $desktopCache"
+    $idx = 0
+    foreach ($dp in $foundDesktopPaths) {
+      $idx++
+      try {
+        Move-Item $dp (Join-Path $bakDir "Claude_Desktop_$idx") -Force -ErrorAction Stop
+        Write-Pass "Moved Claude Desktop cache out of $dp"
+      } catch {
+        Write-Fail "Failed to move $dp (close Claude.exe completely and retry)."
+      }
     }
     Write-Pass "Backup saved at: $bakDir"
+    Write-Info "Browser step: also clear Site Data & Cookies for claude.ai, anthropic.com, and clau.de before signing in."
   }
 } else {
   if (Test-Path $settingsPath) {
@@ -225,8 +242,8 @@ if ($Clean) {
   } else {
     Write-Info "No $settingsPath found yet (run with -Clean to create telemetry lock)."
   }
-  if ((Test-Path $claudeJson) -or (Test-Path $desktopCache)) {
-    Write-Info "Local Claude login/desktop cache detected. When switching from a banned account, run: -Clean -ResetAuth"
+  if ((Test-Path $claudeJson) -or ($foundDesktopPaths.Count -gt 0)) {
+    Write-Info "Local Claude login/desktop cache detected ($($foundDesktopPaths -join '; ')). When switching from a banned account, run: -Clean -ResetAuth"
   }
 }
 
