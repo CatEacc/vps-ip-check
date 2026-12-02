@@ -114,19 +114,25 @@ run_ip_audit() {
   info "PTR (rDNS)    : ${ptr:-None}"
 
   echo ""
-  printf "${C_BOLD}=== [2/4] Network Metadata (ipinfo.io + ip-api.com + ipapi.is) ===${C_RESET}\n"
+  printf "${C_BOLD}=== [2/4] Western Network Metadata (ipinfo + IP2Location + RDAP + ip-api + ipapi.is) ===${C_RESET}\n"
   hr
 
-  local ipinfo_json="" ipapi_json="" ipapicom_json=""
+  local ipinfo_json="" ip2loc_json="" rdap_json="" ipapi_json="" ipapicom_json=""
+  local rdap_proxy=()
+  if [ -n "$PROXY_ARG" ]; then
+    rdap_proxy=(--proxy "$PROXY_ARG")
+  fi
   ipinfo_json=$(curl_base -H "Accept: application/json" "https://ipinfo.io/${ipv4}/json" 2>/dev/null || true)
+  ip2loc_json=$(curl_base -H "Accept: application/json" "https://api.ip2location.io/?ip=${ipv4}" 2>/dev/null || true)
+  rdap_json=$(curl -sSL --max-time 10 -A "CatEacc-IP-Check/1.1" -H "Accept: application/rdap+json, application/json" "${rdap_proxy[@]}" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
   ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
 
   if have_cmd python3; then
-    python3 - "$ipv4" "$ipinfo_json" "$ipapicom_json" "$ipapi_json" <<'PY'
+    python3 - "$ipv4" "$ipinfo_json" "$ip2loc_json" "$rdap_json" "$ipapicom_json" "$ipapi_json" <<'PY'
 import sys, json
 
-ip, raw_info, raw_ipapicom, raw_ipapi = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+ip, raw_info, raw_ip2loc, raw_rdap, raw_ipapicom, raw_ipapi = sys.argv[1:7]
 
 try:
     d = json.loads(raw_info) if raw_info else {}
@@ -136,6 +142,35 @@ try:
             print("[INFO] ipinfo.io     : Anycast=true")
 except Exception:
     print("[INFO] ipinfo.io     : Unavailable / rate-limited")
+
+try:
+    l = json.loads(raw_ip2loc) if raw_ip2loc else {}
+    if isinstance(l, dict) and l.get("ip"):
+        print(f"[INFO] IP2Location   : {l.get('country_code','?')}, {l.get('region_name','?')}, {l.get('city_name','?')} | AS{l.get('asn','?')} ({l.get('as','?')}) | is_proxy={str(l.get('is_proxy', False)).lower()}")
+except Exception:
+    print("[INFO] IP2Location   : Unavailable / rate-limited")
+
+try:
+    r = json.loads(raw_rdap) if raw_rdap else {}
+    if isinstance(r, dict) and (r.get("handle") or r.get("name")):
+        cidrs = ", ".join(f"{c.get('v4prefix') or c.get('v6prefix')}/{c.get('length')}" for c in (r.get("cidr0_cidrs") or [])[:3])
+        reg_names = []
+        def walk_entities(ents):
+            for e in (ents or []):
+                roles = e.get("roles") or []
+                if "registrant" in roles or "technical" in roles or not reg_names:
+                    v = e.get("vcardArray") or []
+                    if len(v) > 1 and isinstance(v[1], list):
+                        for item in v[1]:
+                            if isinstance(item, list) and len(item) >= 4 and item[0] == "fn" and item[3]:
+                                if item[3] not in reg_names:
+                                    reg_names.append(str(item[3]))
+                walk_entities(e.get("entities"))
+        walk_entities(r.get("entities"))
+        reg_str = ", ".join(reg_names[:2]) if reg_names else "?"
+        print(f"[INFO] RIR RDAP      : {r.get('handle','?')} ({r.get('name','?')}) | type={r.get('type','?')} | registrant={reg_str}" + (f" | cidr={cidrs}" if cidrs else ""))
+except Exception:
+    print("[INFO] RIR RDAP      : Unavailable / rate-limited")
 
 try:
     c = json.loads(raw_ipapicom) if raw_ipapicom else {}

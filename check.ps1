@@ -68,13 +68,43 @@ try {
 }
 
 Write-Host ""
-Write-Host "=== [2/5] Network Metadata (ipinfo.io + ip-api.com + ipapi.is) ===" -ForegroundColor White
+Write-Host "=== [2/5] Western Network Metadata (ipinfo + IP2Location + RDAP + ip-api + ipapi.is) ===" -ForegroundColor White
 try {
   $info = Invoke-WebText "https://ipinfo.io/$ipv4/json" | ConvertFrom-Json
   if ($info.ip) {
     Write-Info "ipinfo.io     : $($info.country), $($info.region), $($info.city) | $($info.org) | TZ=$($info.timezone)"
   }
 } catch { Write-Info "ipinfo.io     : Unavailable / rate-limited" }
+
+try {
+  $l = Invoke-WebText "https://api.ip2location.io/?ip=$ipv4" | ConvertFrom-Json
+  if ($l.ip) {
+    Write-Info "IP2Location   : $($l.country_code), $($l.region_name), $($l.city_name) | AS$($l.asn) ($($l.as)) | is_proxy=$($l.is_proxy)"
+  }
+} catch { Write-Info "IP2Location   : Unavailable / rate-limited" }
+
+try {
+  $rdapArgs = @("-sSL", "--max-time", "10", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/rdap+json, application/json")
+  if ($Proxy) { $rdapArgs += @("--proxy", $Proxy) }
+  $rdapArgs += "https://rdap.org/ip/$ipv4"
+  $r = ((& curl.exe @rdapArgs 2>$null) -join "`n") | ConvertFrom-Json
+  if ($r.handle -or $r.name) {
+    $regFn = ""
+    if ($r.entities) {
+      foreach ($e in $r.entities) {
+        if ($e.vcardArray -and $e.vcardArray.Count -gt 1) {
+          foreach ($item in $e.vcardArray[1]) {
+            if ($item -is [array] -and $item.Count -ge 4 -and $item[0] -eq "fn" -and $item[3]) {
+              $regFn = $item[3]; break
+            }
+          }
+        }
+        if ($regFn) { break }
+      }
+    }
+    Write-Info "RIR RDAP      : $($r.handle) ($($r.name)) | type=$($r.type) | registrant=$regFn"
+  }
+} catch { Write-Info "RIR RDAP      : Unavailable / rate-limited" }
 
 try {
   $c = Invoke-WebText "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" | ConvertFrom-Json
