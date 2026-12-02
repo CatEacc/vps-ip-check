@@ -15,12 +15,13 @@ jobs:
       - name: Bash syntax check
         run: bash -n check.sh
 
-      - name: Check CRLF line endings
+      - name: Check CRLF and UTF-8 BOM
         run: |
           if grep -q $'\r' check.sh; then
             echo "CRLF detected in check.sh"
             exit 1
           fi
+          python3 -c "b=open('check.ps1','rb').read(3); assert b != b'\xef\xbb\xbf', 'UTF-8 BOM detected in check.ps1'"
 
       - name: Dry-run generator & JSON validation
         run: |
