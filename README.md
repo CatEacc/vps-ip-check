@@ -67,7 +67,7 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 
 1. **Claude / Claude Code 旁路遥测与“未墙域名直连”问题**
    - `claude.ai` 本身未被 GFW 封锁，且 Claude Code 日志/遥测域名（如 `http-intake.logs.us5.datadoghq.com`、`statsig.anthropic.com`、`sentry.io`、`claudeusercontent.com`、`clau.de`）均不在传统 GFWList 中。一旦走直连就会形成“主请求在海外、遥测日志从国内直出”的双 IP 分裂。
-   - **双重处理**：`--clean` 在 `~/.claude/settings.json` 写入 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` 并检测是否误开 OTLP（TCP `4317` gRPC / `4318` HTTP）；`--gen` 将上述全套关联域名置顶锁死走同一条代理出口。
+   - **分场景按需选择**：使用正版订阅且代理分流已完整收住上述域名（`--gen` 已默认置顶锁死走同一出口）时，**保持默认即可**（可正常获取 GrowthBook 远程灰度特性与自动更新）；仅在**未做完整分流、接第三方中转 API 或有强隐私诉求**时，再按需运行 `--clean` 写入 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`（开启会同步停用远程灰度特性与自动更新，恢复默认需直接删除该字段而非设为 `0`）。同时自动检测是否误开 OTLP（TCP `4317` gRPC / `4318` HTTP）。
 2. **被封号后本地残留身份缓存**
    - 切换新号与新 IP 前，若未清理 `~/.claude.json` 中的 `oauthAccount` / `userID`、`~/.claude/statsig` 及桌面端缓存（Windows `%APPDATA%\Claude` / macOS `~/Library/Application Support/Claude`），新号极易直接关联旧死号。`--clean --reset-auth` 会先完整备份旧文件，再安全抹除关联标识。
 3. **中转 VPS 配置漏流审计（`--relay`）**

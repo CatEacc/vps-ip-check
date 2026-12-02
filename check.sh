@@ -490,9 +490,10 @@ if changed or not os.path.exists(path):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
-    print(f"  [通过] 已写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 切断非必要遥测 -> {path}")
+    print(f"  [通过] 已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 关闭非必要上报 -> {path}")
 else:
-    print(f"  [通过] Claude 非必要遥测早已锁定关闭 -> {path}")
+    print(f"  [通过] Claude 非必要上报此前已配置关闭 -> {path}")
+print("  [信息] 副作用提醒: 关闭非必要流量会同步停用 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）。")
 PY
   else
     warn "未找到 python3，请手工在 ${settings_file} 添加 \"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC\": \"1\"。"
