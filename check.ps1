@@ -1,19 +1,24 @@
-<#
+﻿<#
 .SYNOPSIS
-  vps-ip-check (Windows PowerShell) - Local Client Leak & Western-Standard Exit IP Audit
+  vps-ip-check (Windows PowerShell) - Local Client Leak, Telemetry Hygiene & Objective IP Probe
 .DESCRIPTION
   Checks:
     1. Outbound IPv4 / IPv6 leak & PTR reverse DNS
-    2. Western databases (ipinfo.io + ipapi.is)
-    3. Overseas platform probes (Cloudflare trace & challenge, Claude, OpenAI, Google, Meta)
-    4. Windows local leak hygiene (active IPv6 adapters, CN DNS servers, Chrome/Edge WebRTC policy)
+    2. Objective network metadata (ipinfo.io + ip-api.com + ipapi.is)
+    3. Platform reachability & geolocation probe (Cloudflare, Claude, OpenAI, Meta)
+    4. Windows local leak hygiene (CN DNS on adapters, Chrome/Edge WebRTC policy)
+    5. Claude Code OTLP (4317/4318) audit, Datadog/non-essential telemetry lock, and optional banned-cache reset
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\check.ps1
   powershell -ExecutionPolicy Bypass -File .\check.ps1 -Proxy "http://127.0.0.1:7890"
+  powershell -ExecutionPolicy Bypass -File .\check.ps1 -Clean
+  powershell -ExecutionPolicy Bypass -File .\check.ps1 -Clean -ResetAuth
 #>
 
 param(
-  [string]$Proxy = ""
+  [string]$Proxy = "",
+  [switch]$Clean = $false,
+  [switch]$ResetAuth = $false
 )
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -34,7 +39,9 @@ function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
 }
 
 Write-Host ""
-Write-Host "=== [1/4] Exit IP & IPv6 Leak Check ===" -ForegroundColor White
+Write-Host "  猫e/acc (CatEacc) · vps-ip-check v1.1.0 (Windows)" -ForegroundColor Cyan
+Write-Host "  TG 频道: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
+Write-Host "=== [1/5] Outbound IPv4 / IPv6 & PTR Info ===" -ForegroundColor White
 $ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4).Trim()
 $ipv6 = (Invoke-WebText "https://api64.ipify.org" -UseV6).Trim()
 
@@ -44,7 +51,7 @@ if (-not $ipv4) {
 }
 Write-Info "Outbound IPv4 : $ipv4"
 if ($ipv6 -and ($ipv6 -ne $ipv4)) {
-  Write-Warn "Outbound IPv6 : $ipv6 (IPv6 active; disable IPv6 on client to avoid leaks on Meta/Claude)"
+  Write-Warn "Outbound IPv6 : $ipv6 (IPv6 active; disable IPv6 on client to avoid unintended dual-stack leaks)"
 } else {
   Write-Pass "Outbound IPv6 : None / Disabled"
 }
@@ -53,40 +60,29 @@ try {
   $ptr = [System.Net.Dns]::GetHostEntry($ipv4).HostName
   if ($ptr -and $ptr -ne $ipv4) {
     Write-Info "PTR (rDNS)    : $ptr"
-    if ($ptr -match '\.(res\.spectrum|sbcglobal|verizon|comcast|wavecable|frontiernet|cox|charter|att|optimum|sonic)\.') {
-      Write-Pass "PTR matches native residential ISP hostname."
-    } elseif ($ptr -match 'amazonaws|googleusercontent|digitalocean|vultr|linode|hetzner|ovh|racknerd|colocrossing|hosting|vps|cloud') {
-      Write-Fail "PTR indicates datacenter / hosting IP."
-    } else {
-      Write-Warn "PTR present ($ptr); verify whether it is residential."
-    }
   } else {
-    Write-Warn "PTR (rDNS)    : Empty (common on datacenter or shared proxy pools)"
+    Write-Info "PTR (rDNS)    : None"
   }
 } catch {
-  Write-Warn "PTR (rDNS)    : Empty"
+  Write-Info "PTR (rDNS)    : None"
 }
 
 Write-Host ""
-Write-Host "=== [2/4] Western Databases (ipinfo.io + ip-api.com + ipapi.is) ===" -ForegroundColor White
+Write-Host "=== [2/5] Network Metadata (ipinfo.io + ip-api.com + ipapi.is) ===" -ForegroundColor White
 try {
   $info = Invoke-WebText "https://ipinfo.io/$ipv4/json" | ConvertFrom-Json
   if ($info.ip) {
     Write-Info "ipinfo.io     : $($info.country), $($info.region), $($info.city) | $($info.org) | TZ=$($info.timezone)"
   }
-} catch { Write-Warn "ipinfo.io query failed." }
+} catch { Write-Info "ipinfo.io     : Unavailable / rate-limited" }
 
 try {
   $c = Invoke-WebText "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" | ConvertFrom-Json
   if ($c.status -eq "success") {
-    Write-Info "ip-api.com    : $($c.countryCode), $($c.regionName), $($c.city) | ISP=$($c.isp) | $($c.as)"
-    if ($c.hosting -or $c.proxy) {
-      Write-Fail "ip-api.com    : Flagged (hosting=$($c.hosting), proxy=$($c.proxy))"
-    } else {
-      Write-Pass "ip-api.com    : Residential / Non-hosting (hosting=false, proxy=false)"
-    }
+    Write-Info "ip-api.com    : $($c.countryCode), $($c.regionName), $($c.city) | ISP=$($c.isp) | Org=$($c.org) | $($c.as)"
+    Write-Info "ip-api.com    : Flags -> hosting=$($c.hosting), proxy=$($c.proxy), mobile=$($c.mobile)"
   }
-} catch { Write-Warn "ip-api.com query failed." }
+} catch { Write-Info "ip-api.com    : Unavailable / rate-limited" }
 
 try {
   $api = Invoke-WebText "https://api.ipapi.is/?q=$ipv4" | ConvertFrom-Json
@@ -94,20 +90,11 @@ try {
     $asnStr = if ($api.asn -is [string]) { $api.asn } else { "AS$($api.asn.asn) ($($api.asn.org))" }
     $compStr = if ($api.company -is [string]) { $api.company } else { "$($api.company.name)" }
     Write-Info "ipapi.is      : $asnStr | Company=$compStr"
-    $flags = @()
-    if ($api.is_datacenter -eq $true) { $flags += "DATACENTER" }
-    if ($api.is_proxy -eq $true)      { $flags += "PROXY" }
-    if ($api.is_vpn -eq $true)        { $flags += "VPN" }
-    if ($api.is_tor -eq $true)        { $flags += "TOR" }
-    if ($api.is_abuser -eq $true)     { $flags += "ABUSER" }
-    if ($flags.Count -gt 0) {
-      Write-Fail "ipapi.is Risk : Flagged as $($flags -join ', ')"
-    }
   }
-} catch { Write-Warn "ipapi.is query failed." }
+} catch { Write-Info "ipapi.is      : Unavailable / rate-limited" }
 
 Write-Host ""
-Write-Host "=== [3/4] Overseas Platform & Region Reachability Probe ===" -ForegroundColor White
+Write-Host "=== [3/5] Platform Reachability & Geolocation Probe ===" -ForegroundColor White
 $cfTrace = Invoke-WebText "https://www.cloudflare.com/cdn-cgi/trace"
 $cfLoc = ($cfTrace -split "`n" | Where-Object { $_ -match '^loc=' }) -replace '^loc=', ''
 $cfColo = ($cfTrace -split "`n" | Where-Object { $_ -match '^colo=' }) -replace '^colo=', ''
@@ -140,7 +127,7 @@ function Probe-Url($label, $url, [bool]$AllowCurlCf = $false) {
       Write-Warn "$label : HTTP $code - Cloudflare Managed Challenge triggered"
     }
   } elseif ($code -eq "429") {
-    Write-Fail "$label : HTTP 429 (rate-limited / abused shared IP)"
+    Write-Warn "$label : HTTP 429 (rate-limited / shared exit)"
   } else {
     Write-Pass "$label : Reachable (HTTP $code, no region block)"
   }
@@ -152,7 +139,7 @@ Probe-Url "OpenAI Web   " "https://chatgpt.com/" $true
 Probe-Url "Meta / FB    " "https://www.facebook.com/" $false
 
 Write-Host ""
-Write-Host "=== [4/4] Windows Local Leak Hygiene (DNS / IPv6 / WebRTC Policy) ===" -ForegroundColor White
+Write-Host "=== [4/5] Windows Local Leak Hygiene (DNS / WebRTC Policy) ===" -ForegroundColor White
 $dnsServers = (Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses.Count -gt 0 }).ServerAddresses | Select-Object -Unique
 Write-Info "Local IPv4 DNS: $($dnsServers -join ', ')"
 $cnDns = $dnsServers | Where-Object { $_ -match '^(114\.114\.|223\.5\.|223\.6\.|119\.29\.|180\.76\.|111\.|112\.|183\.|202\.|218\.|221\.)' }
@@ -169,3 +156,79 @@ if ($chromePol -eq "disable_non_proxied_udp" -or $edgePol -eq "disable_non_proxi
 } else {
   Write-Warn "No system WebRTC policy found. Install 'WebRTC Protect' in Chrome/Edge (set Disable non-proxied UDP) or enable TUN mode."
 }
+
+Write-Host ""
+Write-Host "=== [5/5] Claude Telemetry (OTLP 4317/4318 & Datadog) & Local Cache ===" -ForegroundColor White
+$otlpVars = @("CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT")
+$foundOtlp = $false
+foreach ($v in $otlpVars) {
+  $val = [Environment]::GetEnvironmentVariable($v)
+  if ($val) {
+    Write-Warn "Env var set: $v=$val (OTLP telemetry often uses TCP 4317/4318)"
+    $foundOtlp = $true
+  }
+}
+if (-not $foundOtlp) { Write-Pass "No OTLP telemetry environment variables detected." }
+
+$claudeDir = Join-Path $env:USERPROFILE ".claude"
+$settingsPath = Join-Path $claudeDir "settings.json"
+$claudeJson = Join-Path $env:USERPROFILE ".claude.json"
+$desktopCache = Join-Path $env:APPDATA "Claude"
+
+if ($Clean) {
+  New-Item -ItemType Directory -Force -Path $claudeDir | Out-Null
+  $cfg = @{}
+  if (Test-Path $settingsPath) {
+    try { $cfg = Get-Content -Raw $settingsPath | ConvertFrom-Json -AsHashtable } catch { $cfg = @{} }
+    if (-not $cfg) { $cfg = @{} }
+  }
+  if (-not $cfg.ContainsKey("env") -or -not ($cfg["env"] -is [hashtable])) { $cfg["env"] = @{} }
+  $cfg["env"]["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
+  $cfg["env"]["DISABLE_TELEMETRY"] = "1"
+  $cfg["env"]["DISABLE_ERROR_REPORTING"] = "1"
+  $cfg | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $settingsPath
+  Write-Pass "Locked CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 in $settingsPath"
+
+  if ($ResetAuth) {
+    $ts = Get-Date -Format "yyyyMMdd_HHmmss"
+    $bakDir = Join-Path $env:USERPROFILE ".claude_backup_$ts"
+    New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+    if (Test-Path $claudeJson) {
+      Copy-Item $claudeJson (Join-Path $bakDir "dot_claude.json") -Force
+      try {
+        $cj = Get-Content -Raw $claudeJson | ConvertFrom-Json -AsHashtable
+        foreach ($k in @("oauthAccount", "userID", "anonymousId", "cachedStatsigGates", "cachedGrowthBookFeatures")) {
+          $cj.Remove($k)
+        }
+        $cj | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $claudeJson
+        Write-Pass "Stripped cached account/device IDs from $claudeJson"
+      } catch {}
+    }
+    foreach ($sub in @("statsig", "todos", "shell-snapshots", "debug", ".credentials.json")) {
+      $p = Join-Path $claudeDir $sub
+      if (Test-Path $p) { Move-Item $p $bakDir -Force }
+    }
+    if (Test-Path $desktopCache) {
+      Move-Item $desktopCache (Join-Path $bakDir "Claude_Desktop") -Force
+      Write-Pass "Moved Claude Desktop cache out of $desktopCache"
+    }
+    Write-Pass "Backup saved at: $bakDir"
+  }
+} else {
+  if (Test-Path $settingsPath) {
+    $rawS = Get-Content -Raw $settingsPath
+    if ($rawS -match 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC') {
+      Write-Pass "Claude non-essential telemetry is disabled in $settingsPath"
+    } else {
+      Write-Warn "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC not set in $settingsPath (run with -Clean to inject)."
+    }
+  } else {
+    Write-Info "No $settingsPath found yet (run with -Clean to create telemetry lock)."
+  }
+  if ((Test-Path $claudeJson) -or (Test-Path $desktopCache)) {
+    Write-Info "Local Claude login/desktop cache detected. When switching from a banned account, run: -Clean -ResetAuth"
+  }
+}
+
+Write-Host ""
+Write-Host "  本工具由 猫e/acc (CatEacc) 维护提供 | TG 频道: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
