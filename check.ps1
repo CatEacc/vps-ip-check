@@ -381,7 +381,8 @@ if ($Clean) {
   }
   Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 10) + "`n")
   $sumTelemetryLocked = $true
-  Write-Pass "遥测锁死状态 :" "已写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
+  Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
+  Write-Info "副作用提醒   :" "已同步关闭 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）"
 
   if ($ResetAuth) {
     $running = Get-Process -Name "Claude" -ErrorAction SilentlyContinue
@@ -427,12 +428,12 @@ if ($Clean) {
     $rawS = Get-Content -Raw -Encoding UTF8 $settingsPath
     if ($rawS -match 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC') {
       $sumTelemetryLocked = $true
-      Write-Pass "遥测锁死状态 :" "Claude 非必要遥测已在 settings.json 中锁定关闭"
+      Write-Pass "遥测开关状态 :" "已在 settings.json 中关闭非必要上报（同步停用远程灰度特性与自动更新）"
     } else {
-      Write-Warn "遥测锁死状态 :" "settings.json 未锁死关闭非必要遥测（可带 -Clean 注入）"
+      Write-Info "遥测开关状态 :" "保持默认（代理分流收住 datadog/statsig/sentry 即可；如需关闭可按需带 -Clean）"
     }
   } else {
-    Write-Info "遥测锁死状态 :" "尚无 settings.json（若本机使用 Claude Code 可带 -Clean 锁定关闭）"
+    Write-Info "遥测开关状态 :" "尚无 settings.json（正版订阅+完整分流保持默认即可；未兜底分流/接中转可按需带 -Clean）"
   }
   if ((Test-Path $claudeJson) -or ($foundDesktopPaths.Count -gt 0)) {
     Write-Info "本地缓存状态 :" "检测到 Claude 登录/桌面缓存（换新号请使用 -Clean -ResetAuth）"
@@ -468,11 +469,11 @@ if ($leakList.Count -eq 0) {
 }
 
 if ($sumOtlp) {
-  Write-Warn "4. Claude 遥测:" "本机开有 OTLP 遥测环境变量，建议清理。"
+  Write-Warn "4. Claude 遥测:" "本机开有 OTLP 遥测环境变量，请确认是否为本人主动配置。"
 } elseif ($sumTelemetryLocked) {
-  Write-Pass "4. Claude 遥测:" "非必要后台遥测（Datadog/Statsig）已关闭。"
+  Write-Pass "4. Claude 遥测:" "已按需关闭非必要后台上报（注意：远程灰度特性与自动更新已同步关闭）。"
 } else {
-  Write-Info "4. Claude 遥测:" "若本机跑 Claude Code，建议跑一次 -Clean 关闭后台遥测上报。"
+  Write-Info "4. Claude 遥测:" "正版订阅且分流已收住 datadoghq.com / statsig.com / sentry.io 时保持默认即可；仅在未兜底分流、接第三方中转或强隐私需求时按需跑 -Clean。"
 }
 
 Write-Host ""
