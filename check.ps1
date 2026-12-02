@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   vps-ip-check (Windows PowerShell) - Local Client Leak, Telemetry Hygiene & Objective IP Probe
 .DESCRIPTION
@@ -39,8 +39,8 @@ function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
 }
 
 Write-Host ""
-Write-Host "  猫e/acc (CatEacc) · vps-ip-check v1.1.0 (Windows)" -ForegroundColor Cyan
-Write-Host "  TG 频道: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
+Write-Host "  CatEacc | vps-ip-check v1.1.0 (Windows)" -ForegroundColor Cyan
+Write-Host "  TG Channel: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
 Write-Host "=== [1/5] Outbound IPv4 / IPv6 & PTR Info ===" -ForegroundColor White
 $ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4).Trim()
 $ipv6 = (Invoke-WebText "https://api64.ipify.org" -UseV6).Trim()
@@ -211,18 +211,29 @@ $desktopPaths = @(
 )
 $foundDesktopPaths = $desktopPaths | Where-Object { Test-Path $_ }
 
+function Write-Utf8NoBom($path, $text) {
+  [IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 if ($Clean) {
   New-Item -ItemType Directory -Force -Path $claudeDir | Out-Null
-  $cfg = @{}
+  $cfg = [PSCustomObject]@{}
   if (Test-Path $settingsPath) {
-    try { $cfg = Get-Content -Raw $settingsPath | ConvertFrom-Json -AsHashtable } catch { $cfg = @{} }
-    if (-not $cfg) { $cfg = @{} }
+    try {
+      $rawJson = (Get-Content -Raw -Encoding UTF8 $settingsPath).TrimStart([char]0xFEFF)
+      if ($rawJson) { $cfg = $rawJson | ConvertFrom-Json }
+    } catch {
+      $cfg = [PSCustomObject]@{}
+    }
+    if (-not $cfg) { $cfg = [PSCustomObject]@{} }
   }
-  if (-not $cfg.ContainsKey("env") -or -not ($cfg["env"] -is [hashtable])) { $cfg["env"] = @{} }
-  $cfg["env"]["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
-  $cfg["env"]["DISABLE_TELEMETRY"] = "1"
-  $cfg["env"]["DISABLE_ERROR_REPORTING"] = "1"
-  $cfg | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $settingsPath
+  if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not $cfg.env) {
+    $cfg | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{}) -Force
+  }
+  foreach ($k in @("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING")) {
+    $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
+  }
+  Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 10) + "`n")
   Write-Pass "Locked CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 in $settingsPath"
 
   if ($ResetAuth) {
@@ -236,11 +247,14 @@ if ($Clean) {
     if (Test-Path $claudeJson) {
       Copy-Item $claudeJson (Join-Path $bakDir "dot_claude.json") -Force
       try {
-        $cj = Get-Content -Raw $claudeJson | ConvertFrom-Json -AsHashtable
+        $rawCj = (Get-Content -Raw -Encoding UTF8 $claudeJson).TrimStart([char]0xFEFF)
+        $cj = $rawCj | ConvertFrom-Json
         foreach ($k in @("oauthAccount", "userID", "anonymousId", "cachedStatsigGates", "cachedGrowthBookFeatures")) {
-          $cj.Remove($k)
+          if ($cj.PSObject.Properties.Name -contains $k) {
+            $cj.PSObject.Properties.Remove($k)
+          }
         }
-        $cj | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $claudeJson
+        Write-Utf8NoBom $claudeJson (($cj | ConvertTo-Json -Depth 10) + "`n")
         Write-Pass "Stripped cached account/device IDs from $claudeJson"
       } catch {}
     }
@@ -278,4 +292,4 @@ if ($Clean) {
 }
 
 Write-Host ""
-Write-Host "  本工具由 猫e/acc (CatEacc) 维护提供 | TG 频道: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
+Write-Host "  Maintained by CatEacc | TG: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
