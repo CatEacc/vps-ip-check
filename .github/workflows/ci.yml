@@ -15,17 +15,26 @@ jobs:
       - name: Bash syntax check
         run: bash -n check.sh
 
-      - name: Check executable permissions and line endings
+      - name: Check CRLF line endings
         run: |
           if grep -q $'\r' check.sh; then
             echo "CRLF detected in check.sh"
             exit 1
           fi
 
-      - name: Dry-run generator test
+      - name: Dry-run generator & JSON validation
         run: |
           bash check.sh --gen --out /tmp/gen_test
           test -s /tmp/gen_test/mihomo_antileak_rules.yaml
+          test -s /tmp/gen_test/v2rayng_antileak_rules.json
           test -s /tmp/gen_test/shadowrocket_antileak.conf
           test -s /tmp/gen_test/claude-ip-guard.sh
           bash -n /tmp/gen_test/claude-ip-guard.sh
+          python3 -m json.tool /tmp/gen_test/v2rayng_antileak_rules.json >/dev/null
+
+      - name: Dry-run telemetry lock check in temp HOME
+        run: |
+          TMPH=$(mktemp -d)
+          HOME="$TMPH" bash check.sh --clean
+          python3 -c "import json; d=json.load(open('$TMPH/.claude/settings.json')); assert d['env']['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC']=='1'"
+          rm -rf "$TMPH"
