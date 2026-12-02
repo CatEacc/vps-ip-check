@@ -424,6 +424,9 @@ PY
   local ts
   ts=$(date +%Y%m%d_%H%M%S)
   if [ "$RESET_AUTH" -eq 1 ]; then
+    if have_cmd pgrep && pgrep -if 'Claude\.app|claude-desktop' >/dev/null 2>&1; then
+      warn "Claude Desktop appears to be running. Quit Claude completely first so it does not rewrite stale cache to disk."
+    fi
     local backup_dir="${HOME}/.claude_backup_${ts}"
     mkdir -p "$backup_dir"
     if [ -f "$claude_json" ]; then
@@ -450,14 +453,21 @@ PY
         mv "${claude_dir}/${cache_sub}" "${backup_dir}/" 2>/dev/null || true
       fi
     done
-    # macOS / Linux Desktop app cache
+    # macOS / Linux Desktop app cache & preferences
     for desk_dir in "${HOME}/Library/Application Support/Claude" "${HOME}/.config/Claude"; do
       if [ -d "$desk_dir" ]; then
-        mv "$desk_dir" "${backup_dir}/Claude_Desktop" 2>/dev/null || true
+        mv "$desk_dir" "${backup_dir}/Claude_Desktop_$(basename "$(dirname "$desk_dir")")" 2>/dev/null || true
         ok "Moved Claude Desktop cache out of ${desk_dir} -> ${backup_dir}/"
       fi
     done
+    for mac_item in "${HOME}/Library/Caches/com.anthropic.claudefordesktop"* "${HOME}/Library/Preferences/com.anthropic.claudefordesktop"*.plist; do
+      if [ -e "$mac_item" ]; then
+        mv "$mac_item" "${backup_dir}/" 2>/dev/null || true
+        ok "Moved macOS Claude cache/plist: ${mac_item} -> ${backup_dir}/"
+      fi
+    done
     ok "Backup of previous local state saved at: ${backup_dir}"
+    info "Browser step: also clear Site Data & Cookies for claude.ai, anthropic.com, and clau.de before signing in."
   else
     if [ -f "$claude_json" ] || [ -d "${claude_dir}/statsig" ]; then
       info "Existing Claude Code local state found (~/.claude.json / statsig). If switching away from a banned account, run with: --clean --reset-auth"

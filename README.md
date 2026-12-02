@@ -86,6 +86,40 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 - [vps-singbox-runbook](https://github.com/CatEacc/vps-singbox-runbook) - sing-box 多协议与家宽落地自动化脚本
 - [vps-linux-tuning](https://github.com/CatEacc/vps-linux-tuning) - Linux VPS 网络内核与 BBR 调优脚本
 
+---
+
+## 被封后换新号防关联 · 一步步实操教程
+
+> 适用于账号被封后准备更换新账号与新 IP 出口前，先彻底切断旧号在本地电脑和链路上的残留关联（**所有本地操作都会先自动备份到 `~/.claude_backup_*`，不会直接误删个人项目代码**）。
+
+### 第 1 步：彻底退出 Claude Desktop（必须先做）
+如果桌面端还在后台运行，清理目录时要么报错文件被占用，要么退出瞬间把内存里的旧登录态重新写回磁盘。
+- **Windows**：右键系统托盘 Claude 图标点 Quit，再打开任务管理器确认结束所有 `Claude.exe` 进程。
+- **macOS**：顶部菜单栏点 `Claude -> Quit`（或 `Cmd + Q`），必要时在活动监视器确认进程已退出。
+
+### 第 2 步：一键锁死遥测并备份清理全部本地与 Desktop 缓存
+
+- **Windows（PowerShell）**——自动覆盖 `%APPDATA%\Claude`、微软商店 MSIX 路径 `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude`、`%LOCALAPPDATA%\Claude`、`%LOCALAPPDATA%\AnthropicClaude` 以及 `%USERPROFILE%\.claude.json` / `.claude\statsig`：
+  ```powershell
+  $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
+  & ([scriptblock]::Create($s)) -Clean -ResetAuth
+  ```
+- **macOS / Linux（终端）**——自动覆盖 `~/Library/Application Support/Claude`、`~/Library/Caches/com.anthropic.claudefordesktop*`、`~/Library/Preferences/com.anthropic.claudefordesktop*.plist`、`~/.config/Claude` 以及 `~/.claude.json` / `~/.claude/statsig`：
+  ```bash
+  bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --clean --reset-auth
+  ```
+
+### 第 3 步：清理浏览器残留站点数据
+脚本不会强改浏览器数据库。请在浏览器设置 -> 隐私与安全 -> 网站数据中，手动清除以下域名的 Cookie 与本地存储（建议新号单独建一个干净的浏览器 Profile）：
+- `claude.ai`
+- `anthropic.com`
+- `clau.de`
+
+### 第 4 步：加固代理链路后再登录新号
+1. 本地代理客户端开启 **TUN 模式 + Fake-IP / 远程 DNS + 关闭 IPv6**；Chrome / Edge 安装 **WebRTC Protect** 并选 `Disable non-proxied UDP`。
+2. 运行 `--gen` 生成防漏规则并导入客户端（或用中转机运行 `--relay` 确认无漏流），确保 `claude.ai`、`api.anthropic.com`、`http-intake.logs.us5.datadoghq.com`、`statsig.anthropic.com`、`sentry.io` 全部走同一条干净海外出口。
+3. 再次运行 `check.sh --ip` 或 `check.ps1` 确认出口 IP、地区、Cloudflare / Claude 可达性全部正常后，再重新打开 Claude Desktop / Claude Code / 浏览器登录新账号。
+
 ## License
 
 MIT License · 由 [猫e/acc (CatEacc)](https://github.com/CatEacc) 维护 · TG 频道：[https://t.me/CatCryptoMaster](https://t.me/CatCryptoMaster)
