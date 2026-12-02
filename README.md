@@ -13,6 +13,8 @@
   <a href="https://t.me/CatCryptoMaster">TG 频道</a>
 </p>
 
+<img src="./ip_check_preview.png" alt="vps-ip-check 终端体检预览" width="760">
+
 </div>
 
 面向 **Claude / Claude Code / OpenAI** 与 **Meta / TikTok** 等场景的链路防泄漏体检、中转 VPS 审计、遥测/缓存净化与分流规则生成工具。
