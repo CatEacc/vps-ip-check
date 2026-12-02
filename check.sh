@@ -172,14 +172,15 @@ try:
     if isinstance(d, dict) and d.get("ip"):
         print(f"  [信息] ipinfo.io     : {d.get('country','?')}, {d.get('region','?')}, {d.get('city','?')} | {d.get('org','?')} | 时区={d.get('timezone','?')}")
         if d.get("anycast"):
-            print("  [信息] ipinfo.io     : Anycast=true")
+            print("  [信息] ipinfo.io     : Anycast=true（任播地址）")
 except Exception:
     print("  [信息] ipinfo.io     : 暂不可用或触发限流")
 
 try:
     l = json.loads(raw_ip2loc) if raw_ip2loc else {}
     if isinstance(l, dict) and l.get("ip"):
-        print(f"  [信息] IP2Location   : {l.get('country_code','?')}, {l.get('region_name','?')}, {l.get('city_name','?')} | AS{l.get('asn','?')} ({l.get('as','?')}) | is_proxy={str(l.get('is_proxy', False)).lower()}")
+        pnote = "已标为代理" if l.get("is_proxy") else "未被标为代理"
+        print(f"  [信息] IP2Location   : {l.get('country_code','?')}, {l.get('region_name','?')}, {l.get('city_name','?')} | AS{l.get('asn','?')} ({l.get('as','?')}) | is_proxy={str(l.get('is_proxy', False)).lower()}（{pnote}）")
 except Exception:
     print("  [信息] IP2Location   : 暂不可用或触发限流")
 
@@ -201,15 +202,20 @@ try:
                 walk_entities(e.get("entities"))
         walk_entities(r.get("entities"))
         reg_str = ", ".join(reg_names[:2]) if reg_names else "?"
-        print(f"  [信息] RIR 官方 RDAP : {r.get('handle','?')} ({r.get('name','?')}) | 类型={r.get('type','?')} | 注册商={reg_str}" + (f" | 网段={cidrs}" if cidrs else ""))
+        rtype = str(r.get("type", "?"))
+        tnote = "运营商大网直分段" if "ALLOCATION" in rtype else ("细分子网/转租分配给下级机构" if "ASSIGNMENT" in rtype else rtype)
+        print(f"  [信息] RIR 官方 RDAP : {r.get('handle','?')} ({r.get('name','?')}) | {rtype}（{tnote}） | 注册商={reg_str}" + (f" | 网段={cidrs}" if cidrs else ""))
 except Exception:
     print("  [信息] RIR 官方 RDAP : 暂不可用或触发限流")
 
 try:
     c = json.loads(raw_ipapicom) if raw_ipapicom else {}
     if isinstance(c, dict) and c.get("status") == "success":
-        print(f"  [信息] ip-api.com    : {c.get('countryCode','?')}, {c.get('regionName','?')}, {c.get('city','?')} | ISP={c.get('isp','?')} | Org={c.get('org','?')} | {c.get('as','?')}")
-        print(f"  [信息] ip-api.com    : 标记 -> hosting={str(c.get('hosting', False)).lower()}, proxy={str(c.get('proxy', False)).lower()}, mobile={str(c.get('mobile', False)).lower()}")
+        h = bool(c.get("hosting"))
+        p = bool(c.get("proxy"))
+        m = bool(c.get("mobile"))
+        print(f"  [信息] ip-api.com    : {c.get('countryCode','?')}, {c.get('regionName','?')}, {c.get('city','?')} | ISP={c.get('isp','?')} | {c.get('as','?')}")
+        print(f"  [信息] ip-api 标记   : hosting={str(h).lower()}（{'机房/托管标签' if h else '非机房段'}）, proxy={str(p).lower()}（{'代理标签' if p else '非公开代理'}）, mobile={str(m).lower()}（{'移动蜂窝' if m else '非蜂窝'}）")
 except Exception:
     print("  [信息] ip-api.com    : 暂不可用或触发限流")
 
@@ -294,10 +300,11 @@ PY
   fi
 
   echo ""
-  printf -- "  ${WHITE}[4/4] 说明${R}\n"
+  printf -- "  ${YELLOW}[4/4] 综合结论与使用提醒${R}\n"
   hr
-  info "客户端请配合 TUN + 远程/FakeDNS + 禁用 IPv6 + WebRTC 防漏策略。"
-  info "注: 仅凭 IP 属性无法保证平台 100% 不触风控（账号/支付卡同样影响风控）。"
+  ok "以上为本出口在海外原生数据库（ipinfo / IP2Location / RIR RDAP / ip-api / ipapi.is）的客观归属与实际连通结果。"
+  info "判断口诀: 无 proxy 标记且海外平台无 451/质询即可用；若 RIR 显示 DIRECT ALLOCATION + 带住宅 PTR 则原生家宽成色更好。"
+  info "客户端请配合 TUN + 远程/FakeDNS + 禁用 IPv6 + WebRTC 防漏策略（仅靠 IP 本身不能保证 100% 不触风控）。"
 }
 
 # ==============================================================================
