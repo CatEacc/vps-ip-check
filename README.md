@@ -2,6 +2,8 @@
 
 <h1>vps-ip-check</h1>
 
+[![Release](https://img.shields.io/github/v/release/CatEacc/vps-ip-check?style=flat-square&color=10b981&label=Release)](https://github.com/CatEacc/vps-ip-check/releases)
+[![Stars](https://img.shields.io/github/stars/CatEacc/vps-ip-check?style=flat-square&color=06b6d4&label=Stars)](https://github.com/CatEacc/vps-ip-check/stargazers)
 [![CI](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml/badge.svg)](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-%E7%8C%ABe%2Facc-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/CatCryptoMaster)
@@ -9,6 +11,7 @@
 <p>
   <a href="https://github.com/CatEacc/vps-xray-runbook">Xray 套件</a> ·
   <a href="https://github.com/CatEacc/vps-singbox-runbook">sing-box 套件</a> ·
+  <a href="https://github.com/CatEacc/vps-clash-runbook">Clash 客户端</a> ·
   <a href="https://github.com/CatEacc/vps-linux-tuning">Linux 内核调优</a> ·
   <a href="https://t.me/CatCryptoMaster">TG 频道</a>
 </p>
