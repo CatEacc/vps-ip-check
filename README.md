@@ -71,7 +71,8 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 
 | 客户端 | 导入方式 | 一键订阅 / 规则 URL |
 | :--- | :--- | :--- |
-| **v2rayN / v2rayNG** | 路由设置 -> 添加 -> **从订阅 Url 中导入规则**（域名解析策略选 `IPIfNonMatch`） | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **v2rayN（电脑）** | 路由设置 -> 添加 -> **从订阅 Url 中导入规则**（域名解析策略选 `IPIfNonMatch`） | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **v2rayNG（安卓）** | 浏览器打开右侧链接全选复制 -> 路由设置 -> 右上角 `⋮` -> **从剪贴板导入规则**（域名解析策略选 `IPIfNonMatch`） | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
 | **Shadowrocket（小火箭）** | 配置 -> 右上角 `+` 粘贴 URL -> 选中启用 -> 全局路由选「配置」 | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf` |
 | **Clash Verge Rev / Mihomo** | 复制规则段合入配置，或直接使用 [vps-clash-runbook](https://github.com/CatEacc/vps-clash-runbook) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
 
