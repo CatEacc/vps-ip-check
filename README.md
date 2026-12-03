@@ -67,7 +67,7 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 
 ## 多端一键导入防漏规则（免手敲）
 
-内置屏蔽 QUIC（UDP 443）、拦截 STUN 防 WebRTC 泄露、锁死 AI 全家桶与 Claude 遥测域（`datadoghq.com` / `statsig.com` / `sentry.io`）、Google / Meta / TikTok 走代理、国内直连：
+参考多源审计规则并严守字节跳动海内外隔离（不误伤国内抖音）：内置屏蔽 QUIC（UDP 443）、拦截 STUN 防 WebRTC 泄露、锁死 AI 全家桶与遥测域（Claude 含 `datadoghq.com`/`statsig.com`/`sentry.io`、ChatGPT、Gemini/Antigravity、Grok/xAI、Perplexity、Cursor、Copilot 等 + AI 直连 IP）、Google / Telegram（含官方 IP/ASN）/ X / Meta / TikTok & CapCut 海外 / 流媒体走代理、国内与公共 DNS 直连：
 
 | 客户端 | 导入方式 | 一键订阅 / 规则 URL |
 | :--- | :--- | :--- |
