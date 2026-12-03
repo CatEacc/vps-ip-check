@@ -583,29 +583,196 @@ dns:
     - https://8.8.8.8/dns-query
 
 rules:
-  # 1. 屏蔽 UDP 443 (QUIC)，防止 Meta/Chrome/Claude 绕过 TCP 代理规则
+  # 1. 屏蔽 UDP 443 (QUIC) 与 WebRTC STUN，防暴露真实 IP
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
+  - DOMAIN-KEYWORD,stun.,REJECT
+  - DOMAIN,stun1.l.google.com,REJECT
+  - DOMAIN,stun2.l.google.com,REJECT
+  - DOMAIN,stun3.l.google.com,REJECT
+  - DOMAIN,stun4.l.google.com,REJECT
 
-  # 2. AI 全家桶 (Claude 含 Datadog/Statsig/Sentry 遥测域 + OpenAI + Gemini)
+  # 2. AI 全家桶（Anthropic/OpenAI/Gemini/Grok/Perplexity/Cursor/Copilot 等 + 遥测域）
   - DOMAIN-SUFFIX,anthropic.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,anthropic.team,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ant.dev,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claude.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claude.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,clau.de,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claude.site,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claude.app,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claude.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claude.new,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claudeusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claudemcpcontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claudemcpclient.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claudestudio.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claudepages.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,datadoghq.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,statsig.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,sentry.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,oaistatsig.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,openai.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openai.org,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,chatgpt.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,chatgpt.site,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,chat.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,sora.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,oaistatic.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,oaiusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,chatgpt.livekit.cloud,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openai-api.arkoselabs.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openaiapi-site.azureedge.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openaicom.imgix.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openaiassets.blob.core.windows.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openaicomproductionae4b.blob.core.windows.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,production-openaicom-storage.azureedge.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,gemini.google.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,aistudio.google.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,makersuite.google.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,notebooklm.google.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,labs.google,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,deepmind.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,deepmind.google,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,antigravity.google,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,x.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,grok.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,grokbot.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,grokipedia.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,perplexity.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,perplexity.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,pplx.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cursor.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cursor.sh,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cursorapi.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cursor-cdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cursorvm.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,githubcopilot.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot.microsoft.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot.cloud.microsoft,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot-telemetry-service.githubusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,copilot-workspace.githubnext.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,windsurf.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,codeium.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,codeiumdata.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,kiro.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cline.bot,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,augmentcode.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,coderabbit.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,coderabbit.gallery.vsassets.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,devin.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,replit.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,v0.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,v0.app,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,lovable.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,bolt.new,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,zed.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,opencode.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openclaw.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,clawhub.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,antspace.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,manus.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,manus.im,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,manus.space,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,manuscdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,genspark.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,poe.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,poecdn.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,dify.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,character.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,lmarena.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,arena.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,huggingface.co,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,hf.co,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,hf.space,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,openrouter.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,groq.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,mistral.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,together.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,together.xyz,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fireworks.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,deepinfra.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,replicate.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,replicate.delivery,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cerebras.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,chutes.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,novita.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,midjourney.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,runwayml.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,runway.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,suno.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,suno.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,udio.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,elevenlabs.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,elevenlabs.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,elevenlabsusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,pika.art,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,lumalabs.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ideogram.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,civitai.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,krea.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,heygen.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,modelcontextprotocol.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,modelcontextprotocol.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,modelcontextprotocol.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,modelcontextprotocol.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,gateway.ai.cloudflare.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ai.azure.com,RESIDENTIAL_PROXY
+  - IP-CIDR,24.199.123.28/32,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,64.23.132.171/32,RESIDENTIAL_PROXY,no-resolve
 
-  # 3. 跨境社媒 (Meta / INS / Threads / WhatsApp / TikTok)
+  # 3. Google / Telegram / X / Meta / TikTok 海外 / 流媒体
+  - DOMAIN-SUFFIX,google.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,googleapis.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,gstatic.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,googleusercontent.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,googlevideo.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,youtube.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ytimg.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,youtu.be,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ggpht.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,gmail.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,gvt1.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,gvt2.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,google.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,withgoogle.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,t.me,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telegram.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telegram.me,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telegram.dog,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telegra.ph,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telesco.pe,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tdesktop.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tg.dev,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tx.me,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fragment.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ton.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,toncenter.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,cdn-telegram.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,telegramdownload.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,graph.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,legra.ph,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,comments.app,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,contest.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,x.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,twitter.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,t.co,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,twimg.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,twimg.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,twimg.co,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,twttr.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tweetdeck.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,meta.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,meta.com,RESIDENTIAL_PROXY
-  - DOMAIN-SUFFIX,muse.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,facebook.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fb.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fb.me,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,fbcdn.net,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,fbsbx.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,instagram.com,RESIDENTIAL_PROXY
@@ -614,69 +781,119 @@ rules:
   - DOMAIN-SUFFIX,threads.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,whatsapp.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,whatsapp.net,RESIDENTIAL_PROXY
-  - IP-ASN,32934,RESIDENTIAL_PROXY,no-resolve
+  - DOMAIN-SUFFIX,wa.me,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,messenger.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,m.me,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,oculus.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,muse.ai,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,tiktok.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,tiktokv.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokv.us,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokv.eu,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokw.us,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokw.eu,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,tiktokcdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokcdn-us.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokcdn-eu.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokeu-cdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokrow-cdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokshop.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokglobalshopv.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokd.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokd.org,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tik-tokapi.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,tiktokmusic.app,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,byteoversea.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,byteoversea.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ibytedtos.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ibyteimg.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,sgpstatp.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,sgsnssdk.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,muscdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,musical.ly,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ttlivecdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ttwstatic.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ttwebview.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,capcut.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,capcutapi.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,capcutapi.us,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,capcutcdn-us.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,capcutstatic.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,bytegecko-i18n.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,byteintlapi.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,byteintl.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,larksuite.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,larksuitecdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,larksuiteimg.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,larkoffice.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ciciai.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,ciciaicdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,coze.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,trae.ai,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,lemon8-app.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,marscode.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,netflix.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,netflix.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,nflxvideo.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,nflximg.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,nflximg.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,nflxext.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,nflxso.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fast.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,disneyplus.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,disney-plus.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,dssott.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,bamgrid.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,disneystreaming.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,spotify.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,scdn.co,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,spoti.fi,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,spotifycdn.com,RESIDENTIAL_PROXY
+  - IP-CIDR,91.105.192.0/23,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,91.108.4.0/22,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,91.108.8.0/21,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,91.108.16.0/21,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,91.108.56.0/22,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,95.161.64.0/20,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,109.239.140.0/24,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,149.154.160.0/20,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,185.76.151.0/24,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,5.28.192.0/18,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,194.221.250.50/32,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,44907,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,59930,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,62014,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,62041,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,211157,RESIDENTIAL_PROXY,no-resolve
+  - IP-ASN,32934,RESIDENTIAL_PROXY,no-resolve
 EOF
   ok "已生成: ${GEN_OUT_DIR}/mihomo_antileak_rules.yaml"
 
   cat > "${GEN_OUT_DIR}/v2rayng_antileak_rules.json" <<'EOF'
 [
   {
-    "remarks": "阻断udp443",
+    "remarks": "屏蔽QUIC(UDP443)",
     "outboundTag": "block",
-    "port": "443",
     "network": "udp",
+    "port": "443",
     "enabled": true,
     "locked": false
   },
   {
-    "remarks": "Claude(含Datadog/Statsig遥测)/AI/Meta/TikTok强制代理",
-    "outboundTag": "proxy",
+    "remarks": "屏蔽WebRTC_STUN防漏真IP",
+    "outboundTag": "block",
     "domain": [
-      "domain:anthropic.com",
-      "domain:claude.ai",
-      "domain:claude.com",
-      "domain:clau.de",
-      "domain:claudeusercontent.com",
-      "domain:datadoghq.com",
-      "domain:statsig.com",
-      "domain:sentry.io",
-      "domain:openai.com",
-      "domain:chatgpt.com",
-      "domain:muse.ai",
-      "domain:meta.ai",
-      "domain:meta.com",
-      "domain:facebook.com",
-      "domain:fbcdn.net",
-      "domain:fbsbx.com",
-      "domain:fb.com",
-      "domain:fb.me",
-      "domain:instagram.com",
-      "domain:cdninstagram.com",
-      "domain:threads.net",
-      "domain:threads.com",
-      "domain:whatsapp.com",
-      "domain:whatsapp.net",
-      "domain:tiktok.com",
-      "domain:tiktokv.com",
-      "domain:tiktokcdn.com"
+      "keyword:stun.",
+      "full:stun1.l.google.com",
+      "full:stun2.l.google.com",
+      "full:stun3.l.google.com",
+      "full:stun4.l.google.com"
     ],
     "enabled": true,
     "locked": false
   },
   {
-    "remarks": "代理Google",
-    "outboundTag": "proxy",
-    "domain": [
-      "geosite:google"
-    ],
-    "enabled": true,
-    "locked": false
-  },
-  {
-    "remarks": "绕过局域网IP",
+    "remarks": "私网与局域网直连",
     "outboundTag": "direct",
     "ip": [
       "geoip:private"
@@ -685,7 +902,7 @@ EOF
     "locked": false
   },
   {
-    "remarks": "绕过局域网域名",
+    "remarks": "局域网域名直连",
     "outboundTag": "direct",
     "domain": [
       "geosite:private"
@@ -694,7 +911,314 @@ EOF
     "locked": false
   },
   {
-    "remarks": "绕过中国公共DNSIP",
+    "remarks": "AI全家桶与遥测防分裂",
+    "outboundTag": "proxy",
+    "domain": [
+      "domain:anthropic.com",
+      "domain:anthropic.team",
+      "domain:ant.dev",
+      "domain:claude.ai",
+      "domain:claude.com",
+      "domain:clau.de",
+      "domain:claude.site",
+      "domain:claude.app",
+      "domain:claude.dev",
+      "domain:claude.new",
+      "domain:claudeusercontent.com",
+      "domain:claudemcpcontent.com",
+      "domain:claudemcpclient.com",
+      "domain:claudestudio.com",
+      "domain:claudepages.dev",
+      "domain:servd-anthropic-website.b-cdn.net",
+      "domain:datadoghq.com",
+      "domain:statsig.com",
+      "domain:sentry.io",
+      "domain:oaistatsig.com",
+      "domain:openai.com",
+      "domain:openai.org",
+      "domain:chatgpt.com",
+      "domain:chatgpt.site",
+      "domain:chat.com",
+      "domain:sora.com",
+      "domain:oaistatic.com",
+      "domain:oaiusercontent.com",
+      "domain:chatgpt.livekit.cloud",
+      "domain:openai-api.arkoselabs.com",
+      "domain:openai.com.cdn.cloudflare.net",
+      "domain:openaiapi-site.azureedge.net",
+      "domain:openaicom.imgix.net",
+      "domain:openaiassets.blob.core.windows.net",
+      "domain:openaicomproductionae4b.blob.core.windows.net",
+      "domain:production-openaicom-storage.azureedge.net",
+      "domain:openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net",
+      "domain:gemini.google.com",
+      "domain:generativelanguage.googleapis.com",
+      "domain:aistudio.google.com",
+      "domain:makersuite.google.com",
+      "domain:notebooklm.google.com",
+      "domain:labs.google",
+      "domain:deepmind.com",
+      "domain:deepmind.google",
+      "domain:antigravity.google",
+      "domain:x.ai",
+      "domain:grok.com",
+      "domain:grokbot.com",
+      "domain:grokipedia.com",
+      "domain:perplexity.ai",
+      "domain:perplexity.com",
+      "domain:pplx.ai",
+      "domain:cursor.com",
+      "domain:cursor.sh",
+      "domain:cursorapi.com",
+      "domain:cursor-cdn.com",
+      "domain:cursorvm.com",
+      "domain:githubcopilot.com",
+      "domain:copilot.com",
+      "domain:copilot.microsoft.com",
+      "domain:copilot.cloud.microsoft",
+      "domain:copilot-proxy.githubusercontent.com",
+      "domain:copilot-telemetry.githubusercontent.com",
+      "domain:copilot-telemetry-service.githubusercontent.com",
+      "domain:copilot-workspace.githubnext.com",
+      "domain:windsurf.com",
+      "domain:codeium.com",
+      "domain:codeiumdata.com",
+      "domain:kiro.dev",
+      "domain:cline.bot",
+      "domain:augmentcode.com",
+      "domain:coderabbit.ai",
+      "domain:coderabbit.gallery.vsassets.io",
+      "domain:devin.ai",
+      "domain:replit.com",
+      "domain:v0.dev",
+      "domain:v0.app",
+      "domain:lovable.dev",
+      "domain:bolt.new",
+      "domain:zed.dev",
+      "domain:opencode.ai",
+      "domain:openclaw.ai",
+      "domain:clawhub.ai",
+      "domain:antspace.dev",
+      "domain:manus.ai",
+      "domain:manus.im",
+      "domain:manus.space",
+      "domain:manuscdn.com",
+      "domain:genspark.ai",
+      "domain:poe.com",
+      "domain:poecdn.net",
+      "domain:dify.ai",
+      "domain:character.ai",
+      "domain:lmarena.ai",
+      "domain:arena.ai",
+      "domain:huggingface.co",
+      "domain:hf.co",
+      "domain:hf.space",
+      "domain:openrouter.ai",
+      "domain:groq.com",
+      "domain:mistral.ai",
+      "domain:together.ai",
+      "domain:together.xyz",
+      "domain:fireworks.ai",
+      "domain:deepinfra.com",
+      "domain:replicate.com",
+      "domain:replicate.delivery",
+      "domain:cerebras.ai",
+      "domain:chutes.ai",
+      "domain:novita.ai",
+      "domain:midjourney.com",
+      "domain:runwayml.com",
+      "domain:runway.com",
+      "domain:suno.com",
+      "domain:suno.ai",
+      "domain:udio.com",
+      "domain:elevenlabs.io",
+      "domain:elevenlabs.com",
+      "domain:elevenlabsusercontent.com",
+      "domain:pika.art",
+      "domain:lumalabs.ai",
+      "domain:ideogram.ai",
+      "domain:civitai.com",
+      "domain:krea.ai",
+      "domain:heygen.com",
+      "domain:modelcontextprotocol.io",
+      "domain:modelcontextprotocol.org",
+      "domain:modelcontextprotocol.com",
+      "domain:modelcontextprotocol.net",
+      "domain:gateway.ai.cloudflare.com",
+      "domain:ai.azure.com",
+      "geosite:openai",
+      "geosite:anthropic"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "AI直连节点IP",
+    "outboundTag": "proxy",
+    "ip": [
+      "24.199.123.28/32",
+      "64.23.132.171/32"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "Google_X_Meta_TG_TikTok_流媒体",
+    "outboundTag": "proxy",
+    "domain": [
+      "domain:google.com",
+      "domain:googleapis.com",
+      "domain:gstatic.com",
+      "domain:googleusercontent.com",
+      "domain:googlevideo.com",
+      "domain:youtube.com",
+      "domain:ytimg.com",
+      "domain:youtu.be",
+      "domain:ggpht.com",
+      "domain:gmail.com",
+      "domain:gvt1.com",
+      "domain:gvt2.com",
+      "domain:google.dev",
+      "domain:withgoogle.com",
+      "domain:t.me",
+      "domain:telegram.org",
+      "domain:telegram.me",
+      "domain:telegram.dog",
+      "domain:telegra.ph",
+      "domain:telesco.pe",
+      "domain:tdesktop.com",
+      "domain:tg.dev",
+      "domain:tx.me",
+      "domain:fragment.com",
+      "domain:ton.org",
+      "domain:toncenter.com",
+      "domain:cdn-telegram.org",
+      "domain:telegramdownload.com",
+      "domain:graph.org",
+      "domain:legra.ph",
+      "domain:comments.app",
+      "domain:contest.com",
+      "domain:x.com",
+      "domain:twitter.com",
+      "domain:t.co",
+      "domain:twimg.com",
+      "domain:twimg.org",
+      "domain:twimg.co",
+      "domain:twttr.com",
+      "domain:tweetdeck.com",
+      "domain:meta.ai",
+      "domain:meta.com",
+      "domain:facebook.com",
+      "domain:fb.com",
+      "domain:fb.me",
+      "domain:fbcdn.net",
+      "domain:fbsbx.com",
+      "domain:instagram.com",
+      "domain:cdninstagram.com",
+      "domain:threads.net",
+      "domain:threads.com",
+      "domain:whatsapp.com",
+      "domain:whatsapp.net",
+      "domain:wa.me",
+      "domain:messenger.com",
+      "domain:m.me",
+      "domain:oculus.com",
+      "domain:muse.ai",
+      "domain:tiktok.com",
+      "domain:tiktokv.com",
+      "domain:tiktokv.us",
+      "domain:tiktokv.eu",
+      "domain:tiktokw.us",
+      "domain:tiktokw.eu",
+      "domain:tiktokcdn.com",
+      "domain:tiktokcdn-us.com",
+      "domain:tiktokcdn-eu.com",
+      "domain:tiktokeu-cdn.com",
+      "domain:tiktokrow-cdn.com",
+      "domain:tiktokshop.com",
+      "domain:tiktokglobalshopv.com",
+      "domain:tiktokd.net",
+      "domain:tiktokd.org",
+      "domain:tik-tokapi.com",
+      "domain:tiktokmusic.app",
+      "domain:byteoversea.com",
+      "domain:byteoversea.net",
+      "domain:ibytedtos.com",
+      "domain:ibyteimg.com",
+      "domain:sgpstatp.com",
+      "domain:sgsnssdk.com",
+      "domain:muscdn.com",
+      "domain:musical.ly",
+      "domain:ttlivecdn.com",
+      "domain:ttwstatic.com",
+      "domain:ttwebview.com",
+      "domain:capcut.com",
+      "domain:capcutapi.com",
+      "domain:capcutapi.us",
+      "domain:capcutcdn-us.com",
+      "domain:capcutstatic.com",
+      "domain:bytegecko-i18n.com",
+      "domain:byteintlapi.com",
+      "domain:byteintl.net",
+      "domain:larksuite.com",
+      "domain:larksuitecdn.com",
+      "domain:larksuiteimg.com",
+      "domain:larkoffice.com",
+      "domain:ciciai.com",
+      "domain:ciciaicdn.com",
+      "domain:coze.com",
+      "domain:trae.ai",
+      "domain:lemon8-app.com",
+      "domain:marscode.com",
+      "domain:netflix.com",
+      "domain:netflix.net",
+      "domain:nflxvideo.net",
+      "domain:nflximg.net",
+      "domain:nflximg.com",
+      "domain:nflxext.com",
+      "domain:nflxso.net",
+      "domain:fast.com",
+      "domain:disneyplus.com",
+      "domain:disney-plus.net",
+      "domain:dssott.com",
+      "domain:bamgrid.com",
+      "domain:disneystreaming.com",
+      "domain:spotify.com",
+      "domain:scdn.co",
+      "domain:spoti.fi",
+      "domain:spotifycdn.com",
+      "geosite:google",
+      "geosite:telegram",
+      "geosite:twitter",
+      "geosite:meta",
+      "geosite:tiktok",
+      "geosite:netflix"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "Telegram官方IP段",
+    "outboundTag": "proxy",
+    "ip": [
+      "geoip:telegram",
+      "91.105.192.0/23",
+      "91.108.4.0/22",
+      "91.108.8.0/21",
+      "91.108.16.0/21",
+      "91.108.56.0/22",
+      "95.161.64.0/20",
+      "109.239.140.0/24",
+      "149.154.160.0/20",
+      "185.76.151.0/24",
+      "5.28.192.0/18",
+      "194.221.250.50/32"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "国内公共DNS_IP直连",
     "outboundTag": "direct",
     "ip": [
       "223.5.5.5",
@@ -711,7 +1235,7 @@ EOF
     "locked": false
   },
   {
-    "remarks": "绕过中国公共DNS域名",
+    "remarks": "国内公共DNS域名直连",
     "outboundTag": "direct",
     "domain": [
       "domain:alidns.com",
@@ -724,7 +1248,16 @@ EOF
     "locked": false
   },
   {
-    "remarks": "绕过中国IP",
+    "remarks": "国内域名直连",
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:cn"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "国内IP直连",
     "outboundTag": "direct",
     "ip": [
       "geoip:cn"
@@ -733,11 +1266,9 @@ EOF
     "locked": false
   },
   {
-    "remarks": "绕过中国域名",
-    "outboundTag": "direct",
-    "domain": [
-      "geosite:cn"
-    ],
+    "remarks": "其余海外流量兜底",
+    "outboundTag": "proxy",
+    "port": "0-65535",
     "enabled": true,
     "locked": false
   }
@@ -746,34 +1277,331 @@ EOF
   ok "已生成: ${GEN_OUT_DIR}/v2rayng_antileak_rules.json"
 
   cat > "${GEN_OUT_DIR}/shadowrocket_antileak.conf" <<'EOF'
-# 粘贴到小火箭配置 [Rule] 顶部（并在 default.conf [General] 设置 ipv6 = false 与 dns-server = 1.1.1.1, 8.8.8.8）
+# 粘贴到小火箭配置 [Rule] 顶部（或直接导入 rules/shadowrocket_ai_antileak.conf）
+# 并在 [General] 确保设置 ipv6 = false 与 dns-server = 223.5.5.5, 119.29.29.29
 
+# 1. 拦截 QUIC (UDP 443) 与 WebRTC STUN，防暴露真实 IP
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
+DOMAIN-KEYWORD,stun.,REJECT
+DOMAIN,stun1.l.google.com,REJECT
+DOMAIN,stun2.l.google.com,REJECT
+DOMAIN,stun3.l.google.com,REJECT
+DOMAIN,stun4.l.google.com,REJECT
 
-# AI 与遥测全锁
+# 2. 局域网与私网直连
+DOMAIN-SUFFIX,local,DIRECT
+DOMAIN-SUFFIX,lan,DIRECT
+DOMAIN-SUFFIX,home.arpa,DIRECT
+IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+
+# 3. AI 全家桶（Anthropic/OpenAI/Gemini/Antigravity/Grok/Perplexity/Cursor/Copilot 等 + 遥测域）
 DOMAIN-SUFFIX,anthropic.com,PROXY
+DOMAIN-SUFFIX,anthropic.team,PROXY
+DOMAIN-SUFFIX,ant.dev,PROXY
 DOMAIN-SUFFIX,claude.ai,PROXY
 DOMAIN-SUFFIX,claude.com,PROXY
 DOMAIN-SUFFIX,clau.de,PROXY
+DOMAIN-SUFFIX,claude.site,PROXY
+DOMAIN-SUFFIX,claude.app,PROXY
+DOMAIN-SUFFIX,claude.dev,PROXY
+DOMAIN-SUFFIX,claude.new,PROXY
 DOMAIN-SUFFIX,claudeusercontent.com,PROXY
+DOMAIN-SUFFIX,claudemcpcontent.com,PROXY
+DOMAIN-SUFFIX,claudemcpclient.com,PROXY
+DOMAIN-SUFFIX,claudestudio.com,PROXY
+DOMAIN-SUFFIX,claudepages.dev,PROXY
+DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,PROXY
 DOMAIN-SUFFIX,datadoghq.com,PROXY
 DOMAIN-SUFFIX,statsig.com,PROXY
 DOMAIN-SUFFIX,sentry.io,PROXY
+DOMAIN-SUFFIX,oaistatsig.com,PROXY
 DOMAIN-SUFFIX,openai.com,PROXY
+DOMAIN-SUFFIX,openai.org,PROXY
 DOMAIN-SUFFIX,chatgpt.com,PROXY
+DOMAIN-SUFFIX,chatgpt.site,PROXY
+DOMAIN-SUFFIX,chat.com,PROXY
+DOMAIN-SUFFIX,sora.com,PROXY
+DOMAIN-SUFFIX,oaistatic.com,PROXY
+DOMAIN-SUFFIX,oaiusercontent.com,PROXY
+DOMAIN-SUFFIX,chatgpt.livekit.cloud,PROXY
+DOMAIN-SUFFIX,openai-api.arkoselabs.com,PROXY
+DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net,PROXY
+DOMAIN-SUFFIX,openaiapi-site.azureedge.net,PROXY
+DOMAIN-SUFFIX,openaicom.imgix.net,PROXY
+DOMAIN-SUFFIX,openaiassets.blob.core.windows.net,PROXY
+DOMAIN-SUFFIX,openaicomproductionae4b.blob.core.windows.net,PROXY
+DOMAIN-SUFFIX,production-openaicom-storage.azureedge.net,PROXY
+DOMAIN-SUFFIX,openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net,PROXY
+DOMAIN-SUFFIX,gemini.google.com,PROXY
+DOMAIN-SUFFIX,generativelanguage.googleapis.com,PROXY
+DOMAIN-SUFFIX,aistudio.google.com,PROXY
+DOMAIN-SUFFIX,makersuite.google.com,PROXY
+DOMAIN-SUFFIX,notebooklm.google.com,PROXY
+DOMAIN-SUFFIX,labs.google,PROXY
+DOMAIN-SUFFIX,deepmind.com,PROXY
+DOMAIN-SUFFIX,deepmind.google,PROXY
+DOMAIN-SUFFIX,antigravity.google,PROXY
+DOMAIN-SUFFIX,x.ai,PROXY
+DOMAIN-SUFFIX,grok.com,PROXY
+DOMAIN-SUFFIX,grokbot.com,PROXY
+DOMAIN-SUFFIX,grokipedia.com,PROXY
+DOMAIN-SUFFIX,perplexity.ai,PROXY
+DOMAIN-SUFFIX,perplexity.com,PROXY
+DOMAIN-SUFFIX,pplx.ai,PROXY
+DOMAIN-SUFFIX,cursor.com,PROXY
+DOMAIN-SUFFIX,cursor.sh,PROXY
+DOMAIN-SUFFIX,cursorapi.com,PROXY
+DOMAIN-SUFFIX,cursor-cdn.com,PROXY
+DOMAIN-SUFFIX,cursorvm.com,PROXY
+DOMAIN-SUFFIX,githubcopilot.com,PROXY
+DOMAIN-SUFFIX,copilot.com,PROXY
+DOMAIN-SUFFIX,copilot.microsoft.com,PROXY
+DOMAIN-SUFFIX,copilot.cloud.microsoft,PROXY
+DOMAIN-SUFFIX,copilot-proxy.githubusercontent.com,PROXY
+DOMAIN-SUFFIX,copilot-telemetry.githubusercontent.com,PROXY
+DOMAIN-SUFFIX,copilot-telemetry-service.githubusercontent.com,PROXY
+DOMAIN-SUFFIX,copilot-workspace.githubnext.com,PROXY
+DOMAIN-SUFFIX,windsurf.com,PROXY
+DOMAIN-SUFFIX,codeium.com,PROXY
+DOMAIN-SUFFIX,codeiumdata.com,PROXY
+DOMAIN-SUFFIX,kiro.dev,PROXY
+DOMAIN-SUFFIX,cline.bot,PROXY
+DOMAIN-SUFFIX,augmentcode.com,PROXY
+DOMAIN-SUFFIX,coderabbit.ai,PROXY
+DOMAIN-SUFFIX,coderabbit.gallery.vsassets.io,PROXY
+DOMAIN-SUFFIX,devin.ai,PROXY
+DOMAIN-SUFFIX,replit.com,PROXY
+DOMAIN-SUFFIX,v0.dev,PROXY
+DOMAIN-SUFFIX,v0.app,PROXY
+DOMAIN-SUFFIX,lovable.dev,PROXY
+DOMAIN-SUFFIX,bolt.new,PROXY
+DOMAIN-SUFFIX,zed.dev,PROXY
+DOMAIN-SUFFIX,opencode.ai,PROXY
+DOMAIN-SUFFIX,openclaw.ai,PROXY
+DOMAIN-SUFFIX,clawhub.ai,PROXY
+DOMAIN-SUFFIX,antspace.dev,PROXY
+DOMAIN-SUFFIX,manus.ai,PROXY
+DOMAIN-SUFFIX,manus.im,PROXY
+DOMAIN-SUFFIX,manus.space,PROXY
+DOMAIN-SUFFIX,manuscdn.com,PROXY
+DOMAIN-SUFFIX,genspark.ai,PROXY
+DOMAIN-SUFFIX,poe.com,PROXY
+DOMAIN-SUFFIX,poecdn.net,PROXY
+DOMAIN-SUFFIX,dify.ai,PROXY
+DOMAIN-SUFFIX,character.ai,PROXY
+DOMAIN-SUFFIX,lmarena.ai,PROXY
+DOMAIN-SUFFIX,arena.ai,PROXY
+DOMAIN-SUFFIX,huggingface.co,PROXY
+DOMAIN-SUFFIX,hf.co,PROXY
+DOMAIN-SUFFIX,hf.space,PROXY
+DOMAIN-SUFFIX,openrouter.ai,PROXY
+DOMAIN-SUFFIX,groq.com,PROXY
+DOMAIN-SUFFIX,mistral.ai,PROXY
+DOMAIN-SUFFIX,together.ai,PROXY
+DOMAIN-SUFFIX,together.xyz,PROXY
+DOMAIN-SUFFIX,fireworks.ai,PROXY
+DOMAIN-SUFFIX,deepinfra.com,PROXY
+DOMAIN-SUFFIX,replicate.com,PROXY
+DOMAIN-SUFFIX,replicate.delivery,PROXY
+DOMAIN-SUFFIX,cerebras.ai,PROXY
+DOMAIN-SUFFIX,chutes.ai,PROXY
+DOMAIN-SUFFIX,novita.ai,PROXY
+DOMAIN-SUFFIX,midjourney.com,PROXY
+DOMAIN-SUFFIX,runwayml.com,PROXY
+DOMAIN-SUFFIX,runway.com,PROXY
+DOMAIN-SUFFIX,suno.com,PROXY
+DOMAIN-SUFFIX,suno.ai,PROXY
+DOMAIN-SUFFIX,udio.com,PROXY
+DOMAIN-SUFFIX,elevenlabs.io,PROXY
+DOMAIN-SUFFIX,elevenlabs.com,PROXY
+DOMAIN-SUFFIX,elevenlabsusercontent.com,PROXY
+DOMAIN-SUFFIX,pika.art,PROXY
+DOMAIN-SUFFIX,lumalabs.ai,PROXY
+DOMAIN-SUFFIX,ideogram.ai,PROXY
+DOMAIN-SUFFIX,civitai.com,PROXY
+DOMAIN-SUFFIX,krea.ai,PROXY
+DOMAIN-SUFFIX,heygen.com,PROXY
+DOMAIN-SUFFIX,modelcontextprotocol.io,PROXY
+DOMAIN-SUFFIX,modelcontextprotocol.org,PROXY
+DOMAIN-SUFFIX,modelcontextprotocol.com,PROXY
+DOMAIN-SUFFIX,modelcontextprotocol.net,PROXY
+DOMAIN-SUFFIX,gateway.ai.cloudflare.com,PROXY
+DOMAIN-SUFFIX,ai.azure.com,PROXY
+IP-CIDR,24.199.123.28/32,PROXY,no-resolve
+IP-CIDR,64.23.132.171/32,PROXY,no-resolve
 
-# Meta / TikTok
+# 4. Google
+DOMAIN-SUFFIX,google.com,PROXY
+DOMAIN-SUFFIX,googleapis.com,PROXY
+DOMAIN-SUFFIX,gstatic.com,PROXY
+DOMAIN-SUFFIX,googleusercontent.com,PROXY
+DOMAIN-SUFFIX,googlevideo.com,PROXY
+DOMAIN-SUFFIX,youtube.com,PROXY
+DOMAIN-SUFFIX,ytimg.com,PROXY
+DOMAIN-SUFFIX,youtu.be,PROXY
+DOMAIN-SUFFIX,ggpht.com,PROXY
+DOMAIN-SUFFIX,gmail.com,PROXY
+DOMAIN-SUFFIX,gvt1.com,PROXY
+DOMAIN-SUFFIX,gvt2.com,PROXY
+DOMAIN-SUFFIX,google.dev,PROXY
+DOMAIN-SUFFIX,withgoogle.com,PROXY
+
+# 5. Telegram (域名 + 官方 IP 段 + ASN)
+DOMAIN-SUFFIX,t.me,PROXY
+DOMAIN-SUFFIX,telegram.org,PROXY
+DOMAIN-SUFFIX,telegram.me,PROXY
+DOMAIN-SUFFIX,telegram.dog,PROXY
+DOMAIN-SUFFIX,telegra.ph,PROXY
+DOMAIN-SUFFIX,telesco.pe,PROXY
+DOMAIN-SUFFIX,tdesktop.com,PROXY
+DOMAIN-SUFFIX,tg.dev,PROXY
+DOMAIN-SUFFIX,tx.me,PROXY
+DOMAIN-SUFFIX,fragment.com,PROXY
+DOMAIN-SUFFIX,ton.org,PROXY
+DOMAIN-SUFFIX,toncenter.com,PROXY
+DOMAIN-SUFFIX,cdn-telegram.org,PROXY
+DOMAIN-SUFFIX,telegramdownload.com,PROXY
+DOMAIN-SUFFIX,graph.org,PROXY
+DOMAIN-SUFFIX,legra.ph,PROXY
+DOMAIN-SUFFIX,comments.app,PROXY
+DOMAIN-SUFFIX,contest.com,PROXY
+IP-CIDR,91.105.192.0/23,PROXY,no-resolve
+IP-CIDR,91.108.4.0/22,PROXY,no-resolve
+IP-CIDR,91.108.8.0/21,PROXY,no-resolve
+IP-CIDR,91.108.16.0/21,PROXY,no-resolve
+IP-CIDR,91.108.56.0/22,PROXY,no-resolve
+IP-CIDR,95.161.64.0/20,PROXY,no-resolve
+IP-CIDR,109.239.140.0/24,PROXY,no-resolve
+IP-CIDR,149.154.160.0/20,PROXY,no-resolve
+IP-CIDR,185.76.151.0/24,PROXY,no-resolve
+IP-CIDR,5.28.192.0/18,PROXY,no-resolve
+IP-CIDR,194.221.250.50/32,PROXY,no-resolve
+IP-ASN,44907,PROXY,no-resolve
+IP-ASN,59930,PROXY,no-resolve
+IP-ASN,62014,PROXY,no-resolve
+IP-ASN,62041,PROXY,no-resolve
+IP-ASN,211157,PROXY,no-resolve
+
+# 6. X (Twitter)
+DOMAIN-SUFFIX,x.com,PROXY
+DOMAIN-SUFFIX,twitter.com,PROXY
+DOMAIN-SUFFIX,t.co,PROXY
+DOMAIN-SUFFIX,twimg.com,PROXY
+DOMAIN-SUFFIX,twimg.org,PROXY
+DOMAIN-SUFFIX,twimg.co,PROXY
+DOMAIN-SUFFIX,twttr.com,PROXY
+DOMAIN-SUFFIX,tweetdeck.com,PROXY
+
+# 7. Meta (Facebook / Instagram / Threads / WhatsApp)
 DOMAIN-SUFFIX,meta.ai,PROXY
 DOMAIN-SUFFIX,meta.com,PROXY
 DOMAIN-SUFFIX,facebook.com,PROXY
+DOMAIN-SUFFIX,fb.com,PROXY
+DOMAIN-SUFFIX,fb.me,PROXY
 DOMAIN-SUFFIX,fbcdn.net,PROXY
+DOMAIN-SUFFIX,fbsbx.com,PROXY
 DOMAIN-SUFFIX,instagram.com,PROXY
 DOMAIN-SUFFIX,cdninstagram.com,PROXY
 DOMAIN-SUFFIX,threads.net,PROXY
+DOMAIN-SUFFIX,threads.com,PROXY
 DOMAIN-SUFFIX,whatsapp.com,PROXY
+DOMAIN-SUFFIX,whatsapp.net,PROXY
+DOMAIN-SUFFIX,wa.me,PROXY
+DOMAIN-SUFFIX,messenger.com,PROXY
+DOMAIN-SUFFIX,m.me,PROXY
+DOMAIN-SUFFIX,oculus.com,PROXY
+DOMAIN-SUFFIX,muse.ai,PROXY
 IP-ASN,32934,PROXY,no-resolve
+
+# 8. TikTok / CapCut / Lark 海外（字节海内外严格划开，不误伤抖音）
 DOMAIN-SUFFIX,tiktok.com,PROXY
 DOMAIN-SUFFIX,tiktokv.com,PROXY
+DOMAIN-SUFFIX,tiktokv.us,PROXY
+DOMAIN-SUFFIX,tiktokv.eu,PROXY
+DOMAIN-SUFFIX,tiktokw.us,PROXY
+DOMAIN-SUFFIX,tiktokw.eu,PROXY
+DOMAIN-SUFFIX,tiktokcdn.com,PROXY
+DOMAIN-SUFFIX,tiktokcdn-us.com,PROXY
+DOMAIN-SUFFIX,tiktokcdn-eu.com,PROXY
+DOMAIN-SUFFIX,tiktokeu-cdn.com,PROXY
+DOMAIN-SUFFIX,tiktokrow-cdn.com,PROXY
+DOMAIN-SUFFIX,tiktokshop.com,PROXY
+DOMAIN-SUFFIX,tiktokglobalshopv.com,PROXY
+DOMAIN-SUFFIX,tiktokd.net,PROXY
+DOMAIN-SUFFIX,tiktokd.org,PROXY
+DOMAIN-SUFFIX,tik-tokapi.com,PROXY
+DOMAIN-SUFFIX,tiktokmusic.app,PROXY
+DOMAIN-SUFFIX,byteoversea.com,PROXY
+DOMAIN-SUFFIX,byteoversea.net,PROXY
+DOMAIN-SUFFIX,ibytedtos.com,PROXY
+DOMAIN-SUFFIX,ibyteimg.com,PROXY
+DOMAIN-SUFFIX,sgpstatp.com,PROXY
+DOMAIN-SUFFIX,sgsnssdk.com,PROXY
+DOMAIN-SUFFIX,muscdn.com,PROXY
+DOMAIN-SUFFIX,musical.ly,PROXY
+DOMAIN-SUFFIX,ttlivecdn.com,PROXY
+DOMAIN-SUFFIX,ttwstatic.com,PROXY
+DOMAIN-SUFFIX,ttwebview.com,PROXY
+DOMAIN-SUFFIX,capcut.com,PROXY
+DOMAIN-SUFFIX,capcutapi.com,PROXY
+DOMAIN-SUFFIX,capcutapi.us,PROXY
+DOMAIN-SUFFIX,capcutcdn-us.com,PROXY
+DOMAIN-SUFFIX,capcutstatic.com,PROXY
+DOMAIN-SUFFIX,bytegecko-i18n.com,PROXY
+DOMAIN-SUFFIX,byteintlapi.com,PROXY
+DOMAIN-SUFFIX,byteintl.net,PROXY
+DOMAIN-SUFFIX,larksuite.com,PROXY
+DOMAIN-SUFFIX,larksuitecdn.com,PROXY
+DOMAIN-SUFFIX,larksuiteimg.com,PROXY
+DOMAIN-SUFFIX,larkoffice.com,PROXY
+DOMAIN-SUFFIX,ciciai.com,PROXY
+DOMAIN-SUFFIX,ciciaicdn.com,PROXY
+DOMAIN-SUFFIX,coze.com,PROXY
+DOMAIN-SUFFIX,trae.ai,PROXY
+DOMAIN-SUFFIX,lemon8-app.com,PROXY
+DOMAIN-SUFFIX,marscode.com,PROXY
+
+# 9. 海外流媒体 (Netflix / Disney+ / Spotify)
+DOMAIN-SUFFIX,netflix.com,PROXY
+DOMAIN-SUFFIX,netflix.net,PROXY
+DOMAIN-SUFFIX,nflxvideo.net,PROXY
+DOMAIN-SUFFIX,nflximg.net,PROXY
+DOMAIN-SUFFIX,nflximg.com,PROXY
+DOMAIN-SUFFIX,nflxext.com,PROXY
+DOMAIN-SUFFIX,nflxso.net,PROXY
+DOMAIN-SUFFIX,fast.com,PROXY
+DOMAIN-SUFFIX,disneyplus.com,PROXY
+DOMAIN-SUFFIX,disney-plus.net,PROXY
+DOMAIN-SUFFIX,dssott.com,PROXY
+DOMAIN-SUFFIX,bamgrid.com,PROXY
+DOMAIN-SUFFIX,disneystreaming.com,PROXY
+DOMAIN-SUFFIX,spotify.com,PROXY
+DOMAIN-SUFFIX,scdn.co,PROXY
+DOMAIN-SUFFIX,spoti.fi,PROXY
+DOMAIN-SUFFIX,spotifycdn.com,PROXY
+
+# 10. 国内公共 DNS 与国内 IP 直连
+DOMAIN-SUFFIX,alidns.com,DIRECT
+DOMAIN-SUFFIX,doh.pub,DIRECT
+DOMAIN-SUFFIX,dot.pub,DIRECT
+DOMAIN-SUFFIX,360.cn,DIRECT
+DOMAIN-SUFFIX,onedns.net,DIRECT
+IP-CIDR,223.5.5.5/32,DIRECT,no-resolve
+IP-CIDR,223.6.6.6/32,DIRECT,no-resolve
+IP-CIDR,119.29.29.29/32,DIRECT,no-resolve
+IP-CIDR,1.12.12.12/32,DIRECT,no-resolve
+IP-CIDR,120.53.53.53/32,DIRECT,no-resolve
+IP-CIDR,180.76.76.76/32,DIRECT,no-resolve
+IP-CIDR,114.114.114.114/32,DIRECT,no-resolve
+GEOIP,CN,DIRECT
+
+# 11. 其余海外流量兜底走代理
+FINAL,PROXY
 EOF
   ok "已生成: ${GEN_OUT_DIR}/shadowrocket_antileak.conf"
 
