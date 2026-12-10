@@ -9,6 +9,7 @@
 [![Telegram](https://img.shields.io/badge/Telegram-%E7%8C%ABe%2Facc-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/CatCryptoMaster)
 
 <p>
+  <a href="README_EN.md"><b>English</b></a> ·
   <a href="https://github.com/CatEacc/vps-xray-runbook">Xray 套件</a> ·
   <a href="https://github.com/CatEacc/vps-singbox-runbook">sing-box 套件</a> ·
   <a href="https://github.com/CatEacc/vps-clash-runbook">Clash 客户端</a> ·
