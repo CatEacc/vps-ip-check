@@ -21,7 +21,7 @@
   <strong>拒绝玄学假打分 · 6 库客观验 IP · 查中转漏流 · Claude 换号清残留 · 4 端防漏规则一键导入</strong>
 </p>
 
-<img src="./ip_check_preview.png" alt="vps-ip-check 终端体检预览" width="760">
+<img src="./demo_ip_check.gif" alt="vps-ip-check 交互菜单与 6 库客观验 IP 实机演示" width="90%">
 
 </div>
 

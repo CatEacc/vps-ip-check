@@ -20,7 +20,7 @@
   <strong>No fake 0-100 purity scores · 6-DB objective IP check · Relay leak audit · Claude cache cleanup · 4-client anti-leak rules</strong>
 </p>
 
-<img src="./ip_check_preview.png" alt="vps-ip-check Terminal Preview" width="760">
+<img src="./demo_ip_check.gif" alt="vps-ip-check Interactive Menu and 6-DB IP Check Demo" width="90%">
 
 </div>
 
