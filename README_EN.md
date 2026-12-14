@@ -9,21 +9,33 @@
 
 <p>
   <a href="README.md"><b>中文文档</b></a> ·
+  <b>English</b> ·
   <a href="#quick-start"><b>Quick Start</b></a> ·
-  <a href="#core-capabilities"><b>Capabilities</b></a> ·
+  <a href="#ready-to-import-anti-leak-rules"><b>4-Client Anti-Leak Rules</b></a> ·
   <a href="#faq"><b>FAQ</b></a> ·
   <a href="https://cateacc.github.io/"><b>Portal</b></a>
+</p>
+
+<p>
+  <strong>No fake 0-100 purity scores · 6-DB objective IP check · Relay leak audit · Claude cache cleanup · 4-client anti-leak rules</strong>
 </p>
 
 <img src="./ip_check_preview.png" alt="vps-ip-check Terminal Preview" width="760">
 
 </div>
 
-Objective exit-IP inspection, relay VPS leak auditing, Claude Code telemetry/cache sanitization, and anti-leak routing rule generation for **Claude / Claude Code / OpenAI** and **Meta / TikTok** workflows.
+Objective exit-IP inspection, relay VPS leak auditing, Claude Code telemetry/cache sanitization, and ready-to-import anti-leak rules for **Claude / Claude Code / OpenAI / Gemini** and **Meta / TikTok** workflows on **Linux, macOS, Windows, and VPS**.
 
-**Design Philosophy:**
-- **No Fake "0-100 Purity Scores"**: Displays raw, objective fields from **IPinfo, IP2Location, RIR RDAP, ip-api, ipapi.is, and DoH PTR** alongside live platform reachability tests.
-- **Focus on Controllable Risk**: Does not falsely promise "100% ban-proof IPs"; instead eliminates controllable network leaks, telemetry split-routing (OTLP / Datadog / Statsig), and stale local account cache linkage.
+---
+
+## Pick What You Need
+
+| Goal | Command / Link |
+| :--- | :--- |
+| Inspect exit IP across 6 databases + PTR + AI platform reachability | `check.sh --ip` or Windows `check.ps1` |
+| Audit a `3x-ui` / `Xray` / `sing-box` relay VPS for routing leaks | `check.sh --relay` |
+| Back up & clean stale local Claude credentials/caches before switching accounts | `check.sh --clean --reset-auth` / `check.ps1 -Clean -ResetAuth` |
+| Import ready-made anti-leak rules (blocks QUIC + STUN + 280+ AI/telemetry domains) | Copy a direct URL from [4-Client Anti-Leak Rules](#ready-to-import-anti-leak-rules) |
 
 ---
 
@@ -34,8 +46,13 @@ Objective exit-IP inspection, relay VPS leak auditing, Claude Code telemetry/cac
 ```bash
 # Interactive menu
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
+```
 
-# 1. Inspect current exit IP across multiple databases & platform reachability
+<details>
+<summary><b>Direct CLI Flags</b></summary>
+
+```bash
+# 1. Inspect current exit IP across 6 databases & platform reachability
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --ip
 
 # 2. Test a specific SOCKS5 / HTTP residential exit proxy
@@ -54,34 +71,45 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/ch
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh) --gen
 ```
 
+</details>
+
 ### Windows (PowerShell)
 
 ```powershell
-# Inspect exit IP & local environment
+# Inspect exit IP & local environment (read-only)
 irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
+
+# Disable non-essential telemetry / back up & clean stale Claude caches
+$s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
+& ([scriptblock]::Create($s)) -Clean
+& ([scriptblock]::Create($s)) -Clean -ResetAuth
 ```
 
 ---
 
-## Core Capabilities
+## Ready-to-Import Anti-Leak Rules
 
-| Flag / Mode | Function |
-| :--- | :--- |
-| `--ip` | Queries IPinfo, IP2Location, RIR RDAP, ip-api, ipapi.is, and DoH PTR; checks ASN type (ISP/Residential vs Hosting) and live AI/streaming reachability |
-| `--relay` | Audits local `3x-ui`, `Xray`, and `sing-box` server configs for DNS leaks, missing TCP 25 blocks, or misrouted outbound rules |
-| `--clean` | Audits OTLP (`4317`/`4318`) / Datadog / Statsig telemetry endpoints and configures clean Claude Code environment settings |
-| `--clean --reset-auth` | Safely backs up and clears stale `~/.claude.json`, Statsig, and Desktop caches before switching to a new account |
-| `--gen` | Generates ready-to-use anti-leak routing rulesets for `v2rayN`, `Mihomo / Clash`, and `Shadowrocket`, plus an IP-drift guard |
+Blocks **UDP 443 (QUIC)** and **WebRTC STUN**, routes **280+ AI & telemetry domains** (Claude + Datadog/Statsig/Sentry, OpenAI, Gemini/Antigravity, Grok, Perplexity, Cursor, Copilot) strictly through your chosen proxy exit:
+
+| Client | Import Method | Direct Rule URL |
+| :--- | :--- | :--- |
+| **v2rayN (Desktop)** | Routing -> Add -> **Import from subscription URL** (Domain strategy: `IPIfNonMatch`) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **v2rayNG (Android)** | Copy full JSON from URL -> Routing -> `⋮` -> **Import from clipboard** (`IPIfNonMatch`) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **Shadowrocket (iOS)** | Config -> `+` -> Paste URL -> Enable -> Global Routing: `Config` | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf` |
+| **Clash Verge Rev / Mihomo / FlClash** | Merge rule snippet or use [vps-clash-runbook](https://github.com/CatEacc/vps-clash-runbook) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
 
 ---
 
 ## FAQ
 
-### Why does `vps-ip-check` audit Claude Code OTLP / Datadog / Statsig telemetry?
-Even when `api.anthropic.com` goes through a clean residential proxy, background telemetry or feature-flag requests (such as Datadog, Statsig, or Sentry) can bypass loose routing rules and exit via a local or datacenter IP, creating split-IP signals. `--clean` and `--gen` ensure telemetry is either disabled or strictly routed through the same exit.
+### Why no "0-100 IP purity score"?
+Major databases (MaxMind, IPinfo, IP2Location) do not have a percentage "purity score". `vps-ip-check` prints raw, verifiable fields from **IPinfo, IP2Location, RIR RDAP, ip-api, ipapi.is, and DoH PTR** alongside live platform checks so you can make objective decisions.
+
+### Why audit Claude Code OTLP / Datadog / Statsig telemetry?
+Even when `api.anthropic.com` goes through a clean residential proxy, background telemetry or feature-flag requests (Datadog, Statsig, Sentry) can bypass loose routing rules and exit via a local IP, creating split-IP signals. `--clean` and the anti-leak rules eliminate that split.
 
 ### Does `--clean --reset-auth` delete my files permanently?
-No. Before clearing stale credentials or caches, the script creates a timestamped backup archive so you can inspect or restore anything if needed.
+No. Before clearing stale credentials or caches, the script creates a timestamped backup under `~/.claude_backup_*` so nothing is lost.
 
 ---
 
