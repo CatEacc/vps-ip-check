@@ -37,7 +37,7 @@ function Show-CatEaccBanner {
   }
   Write-Host ""
   Write-Host -NoNewline "  猫e/acc (CatEacc)" -ForegroundColor Cyan
-  Write-Host " · 网络防漏体检与 Claude 遥测/缓存净化工具 v1.1.0" -ForegroundColor White
+  Write-Host " · 网络防漏体检与 Claude 遥测/缓存净化工具 v1.2.0" -ForegroundColor White
   Write-Host "  ──────────────────────────────────────────────────────────" -ForegroundColor Green
   Write-Host -NoNewline "  GitHub:  " -ForegroundColor Yellow
   Write-Host "https://github.com/CatEacc/vps-ip-check" -ForegroundColor Cyan
