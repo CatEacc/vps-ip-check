@@ -102,6 +102,16 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 
 ---
 
+## 进阶选装：Claude 双容器零泄露隔离沙箱（Docker Kill Switch）
+
+> 适合 **重度 Claude Max / 多号隔离** 用户：如果担心电脑休眠唤醒或代理软件闪退重启那 1~3 秒把国内真 IP / DNS / IPv6 漏出去，可以直接跑本仓库内置的 **[`docker/claude-sandbox/`](docker/claude-sandbox/README.md)** 双容器一键包：
+> - **`proxy-gate`（守门员容器）**：`iptables -P OUTPUT DROP` 物理级断网锁，仅放行宿主机代理端口，其余一切直连与国内 DNS 全部丢弃；
+> - **`claude-box`（隔离密室）**：`network_mode: "service:proxy-gate"` 无独立网卡、彻底禁 IPv6、锁死美国时区与纯英文环境，本机浏览器打开 `http://127.0.0.1:3000` 即可直接使用（Windows 双击 `start.bat` / Mac 执行 `./start.sh`）。
+
+![Claude 双容器零泄露沙箱真机实拍](docker/claude-sandbox/claude_sandbox_preview.png)
+
+---
+
 ## 为什么明明挂了代理还是会被封？（本工具专治 4 类隐形坑）
 
 1. **Claude / Claude Code 旁路遥测与“未墙域名直连”**
