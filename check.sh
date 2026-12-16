@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-VERSION="v1.1.0"
+VERSION="v1.2.0"
 PROXY_ARG=""
 MODE="menu"
 RESET_AUTH=0

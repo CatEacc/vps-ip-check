@@ -104,8 +104,8 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 
 ## 进阶选装：Claude 双容器零泄露隔离沙箱（Docker Kill Switch）
 
-> 适合 **重度 Claude Max / 多号隔离** 用户：如果担心电脑休眠唤醒或代理软件闪退重启那 1~3 秒把国内真 IP / DNS / IPv6 漏出去，可以直接跑本仓库内置的 **[`docker/claude-sandbox/`](docker/claude-sandbox/README.md)** 双容器一键包：
-> - **`proxy-gate`（守门员容器）**：`iptables -P OUTPUT DROP` 物理级断网锁，仅放行宿主机代理端口，其余一切直连与国内 DNS 全部丢弃；
+> 适合 **重度 Claude Max / 多号隔离** 用户：如果担心电脑休眠唤醒或代理软件闪退重启那 1~3 秒把国内真 IP / DNS / IPv6 漏出去，可以直接跑本仓库内置的 **[`docker/claude-sandbox/`](docker/claude-sandbox/README.md)**（内含零基础保姆教程：Docker 装 D 盘 + WSL 开启 + 开源中文汉化包 + 30 秒一键启动）：
+> - **`proxy-gate`（守门员容器）**：内置最新版 `Xray-core`，支持**直接粘贴 `vless://` 节点链接 100% 纯全局走海外**（彻底脱离本机客户端的国内直连分流），也支持接本机代理端口；启动即激活 `iptables -P OUTPUT DROP` 物理断网锁，除节点出口外一切直连全部掐死；
 > - **`claude-box`（隔离密室）**：`network_mode: "service:proxy-gate"` 无独立网卡、彻底禁 IPv6、锁死美国时区与纯英文环境，本机浏览器打开 `http://127.0.0.1:3000` 即可直接使用（Windows 双击 `start.bat` / Mac 执行 `./start.sh`）。
 
 ![Claude 双容器零泄露沙箱真机实拍](docker/claude-sandbox/claude_sandbox_preview.png)
