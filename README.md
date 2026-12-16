@@ -60,6 +60,10 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 & ([scriptblock]::Create($s)) -Clean -ResetAuth
 ```
 
+<p align="center">
+  <img src="check_ps1_v120_real.png" alt="Windows PowerShell 真机运行 check.ps1 v1.2.0 六步防漏体检实拍" width="85%" />
+</p>
+
 #### Linux / macOS / VPS
 
 ```bash
