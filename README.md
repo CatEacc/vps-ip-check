@@ -12,6 +12,7 @@
   <b>中文</b> ·
   <a href="README_EN.md"><b>English</b></a> ·
   <a href="#一秒找对命令按场景对号入座"><b>快速上手</b></a> ·
+  <a href="CLIENT_GUIDE.md"><b>四端导入与分流教程</b></a> ·
   <a href="#多端一键导入-ai-防漏规则免手敲"><b>4 端防漏规则直链</b></a> ·
   <a href="#claude-被封后换新号防关联实操步骤"><b>换号防关联教程</b></a> ·
   <a href="https://cateacc.github.io/"><b>CatEacc 总门户</b></a>
@@ -152,3 +153,4 @@ $s = irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1
 ## License
 
 MIT License · 由 [猫e/acc (CatEacc)](https://github.com/CatEacc) 维护 · TG 频道：[https://t.me/CatCryptoMaster](https://t.me/CatCryptoMaster)
+
