@@ -98,7 +98,7 @@ chmod +x start.sh && ./start.sh
 
 ## 第 5 步：两招验明真身（确认 0 泄露）
 
-1. **查出口是不是纯单美国 IP**：在沙箱里的浏览器新开标签页访问 `https://myip.ipip.net`（国内探针）和 `https://ipinfo.io`（海外探针）。用模式 `[1]`（内置 Xray）时，两个网站测出来的都只有你那一个美国节点 IP，绝不会出现家里宽带 IP。
+1. **查出口是不是纯单美国 IP**：在沙箱里的浏览器新开标签页访问 `https://ip.sb` 或 `https://ipinfo.io`（如果用终端验证国内探针，可执行 `docker exec claude-proxy-gate curl -s --proxy http://127.0.0.1:10809 https://myip.ipip.net`）。用模式 `[1]`（内置 Xray）时，两个方向测出来的都只有你那一个美国节点 IP，绝不会出现家里宽带 IP。
 2. **测物理断网锁**：打开终端跑下面这行命令强行绕过代理直连外网，结果必须超时报错（`exit 28`），证明容器里一丁点直连都出不去：
 
 ```bash
