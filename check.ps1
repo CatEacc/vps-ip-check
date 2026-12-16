@@ -93,7 +93,7 @@ $sumTelemetryLocked = $false
 $sumBlockedPlatforms = @()
 
 Write-Host ""
-Write-Host "  [1/5] 出口 IPv4 / IPv6 与 PTR 反向解析" -ForegroundColor Yellow
+Write-Host "  [1/6] 出口 IPv4 / IPv6 与 PTR 反向解析" -ForegroundColor Yellow
 Write-Hr
 $ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4).Trim()
 $ipv6 = (Invoke-WebText "https://api64.ipify.org" -UseV6).Trim()
@@ -151,7 +151,7 @@ if ($ptr) {
 }
 
 Write-Host ""
-Write-Host "  [2/5] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)" -ForegroundColor Yellow
+Write-Host "  [2/6] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)" -ForegroundColor Yellow
 Write-Hr
 try {
   $infoArgs = @("-sS", "--max-time", "8", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/json")
@@ -227,7 +227,7 @@ try {
 } catch { Write-Info "ipapi.is      :" "暂不可用或触发限流" }
 
 Write-Host ""
-Write-Host "  [3/5] 海外平台可达性与地区定位探测" -ForegroundColor Yellow
+Write-Host "  [3/6] 海外平台可达性与地区定位探测" -ForegroundColor Yellow
 Write-Hr
 $cfTrace = Invoke-WebText "https://www.cloudflare.com/cdn-cgi/trace"
 $cfLoc = ($cfTrace -split "`n" | Where-Object { $_ -match '^loc=' }) -replace '^loc=', ''
@@ -295,7 +295,7 @@ if ($gCode -eq "429" -or ($gLoc -match 'sorry/index')) {
 }
 
 Write-Host ""
-Write-Host "  [4/5] Windows 本机防漏检查 (本地网卡 DNS / 浏览器 WebRTC 策略)" -ForegroundColor Yellow
+Write-Host "  [4/6] Windows 本机防漏检查 (本地网卡 DNS / 浏览器 WebRTC 策略)" -ForegroundColor Yellow
 Write-Hr
 $dnsServers = (Get-DnsClientServerAddress -AddressFamily IPv4 | Where-Object { $_.ServerAddresses.Count -gt 0 }).ServerAddresses | Select-Object -Unique
 Write-Info "本机 IPv4 DNS:" "$($dnsServers -join ', ')"
@@ -332,7 +332,7 @@ if ($chromePol -eq "disable_non_proxied_udp" -or $edgePol -eq "disable_non_proxi
 }
 
 Write-Host ""
-Write-Host "  [5/5] Claude 遥测审计 (OTLP 4317/4318 / Datadog) 与本地缓存" -ForegroundColor Yellow
+Write-Host "  [5/6] Claude 遥测审计 (OTLP 4317/4318 / Datadog) 与本地缓存" -ForegroundColor Yellow
 Write-Hr
 $otlpVars = @("CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT")
 $foundOtlp = $false
@@ -441,6 +441,70 @@ if ($Clean) {
 }
 
 Write-Host ""
+Write-Host "  [6/6] Claude 桌面/CLI 深度环境防漏体检 (IPv6 前缀 / 国内镜像源 / 时区)" -ForegroundColor Cyan
+Write-Hr
+
+# 7.1 Local NIC China ISP IPv6 prefix scan (240e CT / 2408 CU / 2409 CMCC)
+$sumCnIpv6Prefix = @()
+try {
+  $v6Addrs = Get-NetIPAddress -AddressFamily IPv6 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -match '^(240e|2408|2409|240a|240c):' }
+  foreach ($a in $v6Addrs) {
+    $ispTag = if ($a.IPAddress -match '^240e:') { "电信" } elseif ($a.IPAddress -match '^2408:') { "联通" } elseif ($a.IPAddress -match '^2409:') { "移动" } else { "国内运营商" }
+    $sumCnIpv6Prefix += "$($a.IPAddress) ($ispTag/$($a.InterfaceAlias))"
+  }
+} catch {}
+if ($sumCnIpv6Prefix.Count -gt 0) {
+  Write-Fail "网卡国内IPv6 :" "检测到光猫下发的国内 IPv6 前缀: $($sumCnIpv6Prefix -join '; ')"
+  Write-Warn "一键封堵建议 :" "管理员 PowerShell 执行: Disable-NetAdapterBinding -Name '*' -ComponentID ms_tcpip6"
+} else {
+  Write-Pass "网卡国内IPv6 :" "未检测到 240e/2408/2409 国内运营商公网 IPv6 地址"
+}
+
+# 7.2 Dev package mirror scan (npm / pip / uv / git / env)
+$mirrorPattern = 'npmmirror\.com|taobao\.org|tsinghua\.edu\.cn|aliyun\.com|tencent\.com|ustc\.edu\.cn|huaweicloud\.com|bfsu\.edu\.cn|mirrors\.163\.com|mirrors\.zju\.edu\.cn'
+$sumCnMirrors = @()
+$mirrorFiles = @(
+  (Join-Path $env:USERPROFILE ".npmrc"),
+  (Join-Path $env:APPDATA "pip\pip.ini"),
+  (Join-Path $env:USERPROFILE "pip\pip.ini"),
+  (Join-Path $env:APPDATA "uv\uv.toml"),
+  (Join-Path $env:USERPROFILE ".config\uv\uv.toml"),
+  (Join-Path $env:USERPROFILE ".gitconfig"),
+  (Join-Path $env:USERPROFILE ".cargo\config.toml")
+)
+foreach ($mf in $mirrorFiles) {
+  if (Test-Path $mf) {
+    try {
+      $content = Get-Content -Raw -Encoding UTF8 $mf -ErrorAction SilentlyContinue
+      if ($content -match $mirrorPattern) {
+        $sumCnMirrors += (Split-Path -Leaf $mf)
+      }
+    } catch {}
+  }
+}
+foreach ($ev in @('NPM_CONFIG_REGISTRY', 'PIP_INDEX_URL', 'UV_DEFAULT_INDEX', 'ELECTRON_MIRROR', 'RUSTUP_DIST_SERVER')) {
+  $val = [Environment]::GetEnvironmentVariable($ev)
+  if ($val -and ($val -match $mirrorPattern)) {
+    $sumCnMirrors += "ENV:$ev"
+  }
+}
+if ($sumCnMirrors.Count -gt 0) {
+  Write-Warn "国内开发镜像 :" "检测到国内镜像源配置: $($sumCnMirrors -join ', ')（跑 Claude Code CLI 建议改回官方源或使用 Docker 沙箱）"
+} else {
+  Write-Pass "国内开发镜像 :" "未检测到 npm / pip / uv / git / cargo 国内镜像源残留"
+}
+
+# 7.3 System timezone vs exit IP country check
+$sumTzMismatch = $false
+$localTz = [TimeZoneInfo]::Local.Id
+if ($sumCountry -and ($sumCountry -ne 'CN') -and ($localTz -match 'China|Taipei|Hong Kong|Singapore')) {
+  $sumTzMismatch = $true
+  Write-Warn "系统时区比对 :" "本机时区为 $localTz，与出口国家 ($sumCountry) 不一致（网页版可用无痕/改时区，重度 Claude Max 推荐 docker/claude-sandbox）"
+} else {
+  Write-Pass "系统时区比对 :" "本机时区 $localTz 与出口 ($sumCountry) 无明显冲突"
+}
+
+Write-Host ""
 Write-Host "  === 综合体检结论 ===" -ForegroundColor Yellow
 Write-Hr
 if ($sumBlockedPlatforms.Count -eq 0) {
@@ -460,8 +524,11 @@ Write-Info "2. IP 画像解读:" $ipDesc
 
 $leakList = @()
 if ($sumIpv6Leak) { $leakList += "存在 IPv6 出口（若跑纯 IPv4 规则请关闭）" }
+if ($sumCnIpv6Prefix.Count -gt 0) { $leakList += "网卡存在国内运营商 IPv6 前缀" }
 if ($sumCnDns) { $leakList += "网卡含国内 DNS（需确保已开 TUN+FakeIP）" }
 if (-not $sumWebRtcPol) { $leakList += "WebRTC 未检测到系统策略或扩展" }
+if ($sumCnMirrors.Count -gt 0) { $leakList += "检测到国内开发镜像源 ($($sumCnMirrors -join '/'))" }
+if ($sumTzMismatch) { $leakList += "本机时区 ($localTz) 与出口 ($sumCountry) 不一致" }
 if ($leakList.Count -eq 0) {
   Write-Pass "3. 本机防漏项:" "IPv6 / DNS / WebRTC 防护全部就绪。"
 } else {
