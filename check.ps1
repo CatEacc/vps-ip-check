@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   CatEacc vps-ip-check (Windows PowerShell)
 .DESCRIPTION
