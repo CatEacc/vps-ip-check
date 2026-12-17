@@ -1,80 +1,128 @@
 @echo off
 chcp 65001 >nul
-title Claude 双容器零泄露隔离沙箱 - 一键启动 (CatEacc)
+set "BAT_FILE=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$c=[System.IO.File]::ReadAllText($env:BAT_FILE,[System.Text.Encoding]::UTF8); $i=$c.LastIndexOf('#__PS_START__'); Invoke-Expression $c.Substring($i)"
+exit /b %errorlevel%
+#__PS_START__
+[Console]::InputEncoding  = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$Host.UI.RawUI.WindowTitle = "Claude 双容器零泄露隔离沙箱 - 一键启动 (CatEacc)"
 
-echo ============================================================
-echo   CatEacc · Claude 双容器零泄露隔离沙箱 (Docker Kill Switch)
-echo ============================================================
-echo.
+$workDir = Split-Path -Parent $env:BAT_FILE
+Set-Location -LiteralPath $workDir
 
-where docker >nul 2>nul
-if errorlevel 1 (
-    echo [未检测到 Docker] 请先安装 Docker Desktop（免费）：
-    echo   1. 官网下载：https://www.docker.com/products/docker-desktop/
-    echo   2. 管理员终端安装到 D 盘：
-    echo      winget install -e --id Docker.DockerDesktop --custom "install --accept-license --installation-dir=D:\Docker\Program --wsl-default-data-root=D:\Docker\Data"
-    echo.
-    pause
-    exit /b 1
-)
+# Ensure docker CLI is reachable even if PATH has not refreshed after install
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    $candidates = @(
+        "D:\Docker\Program\resources\bin",
+        "C:\Program Files\Docker\Docker\resources\bin"
+    )
+    foreach ($dir in $candidates) {
+        if (Test-Path (Join-Path $dir "docker.exe")) {
+            $env:PATH = "$dir;$env:PATH"
+            break
+        }
+    }
+}
 
-docker info >nul 2>nul
-if errorlevel 1 (
-    echo [Docker 未运行] 请先打开桌面上的 Docker Desktop，等左下角变绿后再双击本脚本。
-    echo.
-    pause
-    exit /b 1
-)
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "  CatEacc · Claude 双容器零泄露隔离沙箱 (Docker Kill Switch)" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host ""
 
-echo 请选择沙箱联网模式：
-echo   [1] 粘贴一条 vless:// 节点链接（强烈推荐！内置 Xray 100%% 纯全局走海外，彻底脱离本机分流）
-echo   [2] 连接本机代理软件端口（如 v2rayN 10808 / Clash 7890）
-echo.
-set "MODE=1"
-set /p "MODE=请输入模式编号 (直接回车默认 1): "
-if "%MODE%"=="" set "MODE=1"
+if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+    Write-Host "[未检测到 Docker] 请先安装 Docker Desktop（免费）：" -ForegroundColor Red
+    Write-Host "  1. 官网下载：https://www.docker.com/products/docker-desktop/"
+    Write-Host '  2. 管理员终端安装到 D 盘：'
+    Write-Host '     winget install -e --id Docker.DockerDesktop --custom "install --accept-license --installation-dir=D:\Docker\Program --wsl-default-data-root=D:\Docker\Data"'
+    Write-Host ""
+    Read-Host "按回车键退出"
+    exit 1
+}
 
-set "V_URI="
-set "P_PORT=10808"
+docker info *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[Docker 未运行] 请先打开桌面上的 Docker Desktop，等左下角状态变绿后再双击本脚本。" -ForegroundColor Yellow
+    Write-Host ""
+    Read-Host "按回车键退出"
+    exit 1
+}
 
-if "%MODE%"=="1" (
-    set /p "V_URI=请粘贴 vless:// 节点链接并回车: "
-) else (
-    set /p "P_PORT=请输入本机代理混合端口 (v2rayN 默认 10808 / Clash 默认 7890，回车默认 10808): "
-    if "%P_PORT%"=="" set "P_PORT=10808"
-)
+$envPath = Join-Path $workDir ".env"
+$reuseEnv = $false
+$uiPort = "3000"
 
-set "UI_PORT=3000"
-set /p "UI_PORT=请输入本地访问网页端口 (直接回车默认 3000): "
-if "%UI_PORT%"=="" set "UI_PORT=3000"
+if (Test-Path $envPath) {
+    $existingLines = Get-Content -LiteralPath $envPath -Encoding UTF8
+    $existingPortLine = $existingLines | Where-Object { $_ -match '^SANDBOX_UI_PORT=' } | Select-Object -First 1
+    if ($existingPortLine) {
+        $parsedPort = ($existingPortLine -replace '^SANDBOX_UI_PORT=', '').Trim()
+        if ($parsedPort -match '^\d+$') { $uiPort = $parsedPort }
+    }
+    Write-Host "检测到本目录已有 .env 配置（本地入口端口: $uiPort）。" -ForegroundColor Green
+    $reuseChoice = Read-Host "直接回车复用现有配置并启动，输入 r 回车重新配置"
+    if ($reuseChoice.Trim().ToLower() -ne 'r') {
+        $reuseEnv = $true
+    }
+    Write-Host ""
+}
 
-set "SB_TZ=America/Los_Angeles"
-set /p "SB_TZ=请输入隔离容器锁定时区 (直接回车默认 America/Los_Angeles): "
-if "%SB_TZ%"=="" set "SB_TZ=America/Los_Angeles"
+if (-not $reuseEnv) {
+    Write-Host "请选择沙箱联网模式：" -ForegroundColor White
+    Write-Host "  [1] 粘贴一条 vless:// 节点链接（强烈推荐！内置 Xray 100% 纯全局走海外，彻底脱离本机分流）"
+    Write-Host "  [2] 连接本机代理软件端口（如 v2rayN 10808 / Clash 7890）"
+    Write-Host ""
 
-(
-    echo VLESS_URI=%V_URI%
-    echo PROXY_HOST=host.docker.internal
-    echo PROXY_PORT=%P_PORT%
-    echo SANDBOX_UI_PORT=%UI_PORT%
-    echo SANDBOX_TZ=%SB_TZ%
-) > "%~dp0.env"
+    $mode = (Read-Host "请输入模式编号 (直接回车默认 1)").Trim()
+    if ([string]::IsNullOrWhiteSpace($mode)) { $mode = "1" }
 
-echo.
-echo [1/2] 正在构建并启动双容器零泄露沙箱...
-cd /d "%~dp0"
+    $vUri  = ""
+    $pPort = "10808"
+
+    if ($mode -eq "1") {
+        $vUri = (Read-Host "请粘贴 vless:// 节点链接并回车").Trim()
+        if (-not $vUri.StartsWith("vless://")) {
+            Write-Host "[提示] 未检测到 vless:// 前缀，请确认粘贴完整链接。" -ForegroundColor Yellow
+        }
+    } else {
+        $pInput = (Read-Host "请输入本机代理混合端口 (v2rayN 默认 10808 / Clash 默认 7890，回车默认 10808)").Trim()
+        if (-not [string]::IsNullOrWhiteSpace($pInput)) { $pPort = $pInput }
+    }
+
+    $portInput = (Read-Host "请输入本地访问网页端口 (直接回车默认 3000)").Trim()
+    $uiPort = if ([string]::IsNullOrWhiteSpace($portInput)) { "3000" } else { $portInput }
+
+    $tzInput = (Read-Host "请输入隔离容器锁定时区 (直接回车默认 America/Los_Angeles)").Trim()
+    $sbTz = if ([string]::IsNullOrWhiteSpace($tzInput)) { "America/Los_Angeles" } else { $tzInput }
+
+    $envContent = @(
+        "VLESS_URI=$vUri"
+        "PROXY_HOST=host.docker.internal"
+        "PROXY_PORT=$pPort"
+        "SANDBOX_UI_PORT=$uiPort"
+        "SANDBOX_TZ=$sbTz"
+    ) -join "`n"
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($envPath, $envContent + "`n", $utf8NoBom)
+}
+
+Write-Host ""
+Write-Host "[1/2] 正在构建并启动双容器零泄露沙箱..." -ForegroundColor Cyan
 docker compose up -d --build
-if errorlevel 1 (
-    echo.
-    echo [启动失败] 请检查上方报错信息或确认 Docker Desktop 处于运行状态。
-    pause
-    exit /b 1
-)
+if ($LASTEXITCODE -ne 0) {
+    Write-Host ""
+    Write-Host "[启动失败] 请检查上方报错信息，或确认 Docker Desktop 处于运行状态。" -ForegroundColor Red
+    Read-Host "按回车键退出"
+    exit 1
+}
 
-echo.
-echo [2/2] 启动成功！
-echo       本地安全入口：http://127.0.0.1:%UI_PORT%
-echo       验证方法：在沙箱内打开 iplark.com，仅显示唯一美国 IP 且零 IPv6 出口。
-echo.
-start "" "http://127.0.0.1:%UI_PORT%"
-pause
+$targetUrl = "http://127.0.0.1:$uiPort"
+Write-Host ""
+Write-Host "[2/2] 启动成功！" -ForegroundColor Green
+Write-Host "      本地安全入口：$targetUrl" -ForegroundColor White
+Write-Host "      防漏自检页面：https://cateacc.github.io/check.html" -ForegroundColor Gray
+Write-Host "      单出口 IP 验证：https://myip.ipip.net" -ForegroundColor Gray
+Write-Host ""
+
+Start-Process $targetUrl
+Read-Host "沙箱已在后台运行，按回车键关闭本窗口"
