@@ -4,18 +4,22 @@
 
 # 特点
 
+- 快速体检 (10 秒出结果)
+- 无敌好用
+- 零学习成本
 - 拒绝玄学假打分
 - 6 大数据库原始字段交叉验 IP
 - 一眼分辨双 ISP 真家宽与机房广播段
-- Windows 6 步本地防漏体检
-- 抓出国内 IPv6 前缀 (240e/2408/2409) 泄露
-- 抓出本机开发镜像源与时区冲突
-- 审计中转机 3x-ui / Xray / sing-box 漏流
+- 支持 Windows / macOS / Linux / VPS 全平台
+- 一键抓出国内 IPv6 前缀 (240e/2408/2409) 泄露
+- 一键抓出本机开发镜像源与系统时区冲突
+- 一键审计中转机 3x-ui / Xray / sing-box 漏流
 - 一键备份并清理旧号 Claude 缓存与遥测
-- 内置 v2rayN / v2rayNG / 小火箭 / Clash 四端防漏规则
+- 一键生成 v2rayN / v2rayNG / 小火箭 / Clash 四端防漏规则
 - 封堵 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域
 - 内置 Docker 双容器物理断网锁沙箱 (iptables OUTPUT DROP)
 - 100% 明文源码可审计
+- 还有更多...
 
 # 设计理念
 
@@ -29,7 +33,7 @@
 
 门户与 100 分在线自检：https://cateacc.github.io/check.html
 
-Docker 双容器零泄露沙箱教程：[docker/claude-sandbox/README.md](docker/claude-sandbox/README.md) · [四端规则导入教程](CLIENT_GUIDE.md) · [English](README_EN.md)
+Docker 双容器零泄露沙箱教程：[docker/claude-sandbox/README.md](docker/claude-sandbox/README.md) · [四端规则导入教程](docs/CLIENT_GUIDE.md) · [English](docs/README_EN.md)
 
 原生双 ISP 家宽（美国 ATT / Verizon / 台湾 HiNet，合租/独享按需定制，私信看实测与报价）：https://t.me/yuanshenSHBot
 
