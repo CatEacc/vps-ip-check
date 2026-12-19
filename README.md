@@ -10,6 +10,7 @@
 [![CI Check](https://img.shields.io/github/actions/workflow/status/CatEacc/vps-ip-check/ci.yml?style=flat-square&label=CI)](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-%E7%8C%ABe%2Facc-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/CatCryptoMaster)
+[![原生家宽咨询](https://img.shields.io/badge/%E5%8E%9F%E7%94%9F%E5%AE%B6%E5%AE%BD%E5%92%A8%E8%AF%A2-%40yuanshenSHBot-10b981?style=flat-square&logo=telegram&logoColor=white)](https://t.me/yuanshenSHBot)
 [![RepoAlerts](https://repoalerts.com/badge/CatEacc/vps-ip-check.svg)](https://repoalerts.com/CatEacc/vps-ip-check?ref=badge)
 
 <p>
@@ -140,6 +141,17 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/ch
    - macOS / Linux：跑上方 `check.sh` 的 `--clean --reset-auth` 命令。
 3. **清理浏览器站点数据**：手动删掉 `claude.ai`、`anthropic.com`、`clau.de` 的 Cookie 与本地存储（或直接改用上面的 Docker 隔离沙箱）。
 4. **验完再登新号**：跑一次体检确认出口 IP、时区和防漏状态全绿，再登录新账号。
+
+---
+
+## 测出机房 IP 或懒得自己搭中转？原生双 ISP 家宽开箱即用
+
+如果跑完上面的体检发现当前节点仍是机房/代理段，或者不想花时间自己挑干净落地 + 配 CN2 GIA 中转，也可以直接用作者自营的 **LooriHost 原生双 ISP 住宅家宽**：
+
+- **可选落地**：美国 **ATT / Verizon**、台湾 **HiNet** 纯正双 ISP 原生家宽（拒绝广播段与万人骑机房）
+- **中转与交付**：搭配 **DMIT CN2 GIA** 双线主备中转，晚高峰低丢包；支持小火箭 / Clash / v2rayN 一键导入，附赠全套 AI 防漏分流规则
+- **套餐方式**：**合租 / 独享按需定制，私信客服看实测与报价**
+- **联系入口**：私信客服 [**`@yuanshenSHBot`**](https://t.me/yuanshenSHBot) ｜ TG 频道 [**`@CatCryptoMaster`**](https://t.me/CatCryptoMaster) ｜ 交流群 [**`@loorigroup`**](https://t.me/loorigroup)
 
 ---
 
