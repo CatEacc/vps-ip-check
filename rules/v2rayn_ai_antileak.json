@@ -28,6 +28,23 @@
     "locked": false
   },
   {
+    "remarks": "国内公共DNS_IP直连",
+    "outboundTag": "direct",
+    "ip": [
+      "223.5.5.5",
+      "223.6.6.6",
+      "2400:3200::1",
+      "2400:3200:baba::1",
+      "119.29.29.29",
+      "1.12.12.12",
+      "120.53.53.53",
+      "180.76.76.76",
+      "114.114.114.114"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
     "remarks": "屏蔽QUIC(UDP443)",
     "outboundTag": "block",
     "network": "udp",
@@ -361,23 +378,6 @@
     "locked": false
   },
   {
-    "remarks": "国内公共DNS_IP直连",
-    "outboundTag": "direct",
-    "ip": [
-      "223.5.5.5",
-      "223.6.6.6",
-      "2400:3200::1",
-      "2400:3200:baba::1",
-      "119.29.29.29",
-      "1.12.12.12",
-      "120.53.53.53",
-      "180.76.76.76",
-      "114.114.114.114"
-    ],
-    "enabled": true,
-    "locked": false
-  },
-  {
     "remarks": "国内公共DNS域名直连",
     "outboundTag": "direct",
     "domain": [
@@ -405,13 +405,6 @@
     "ip": [
       "geoip:cn"
     ],
-    "enabled": true,
-    "locked": false
-  },
-  {
-    "remarks": "其余海外流量兜底",
-    "outboundTag": "proxy",
-    "port": "0-65535",
     "enabled": true,
     "locked": false
   }
