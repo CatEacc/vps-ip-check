@@ -51,6 +51,15 @@ Linux / macOS / VPS 交互菜单：
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
 ```
 
+# 四端 AI 防漏分流规则
+
+全部采用「国内域名/IP 直连 + 高风控 AI 强制代理 + 漏网兜底走代理」白名单机制（先封 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域，绝不拿国内 IP 试探直连海外站）：
+
+- **v2rayN / v2rayNG**：[rules/v2rayn_ai_antileak.json](rules/v2rayn_ai_antileak.json)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json`）
+- **Shadowrocket（小火箭）**：[rules/shadowrocket_ai_antileak.conf](rules/shadowrocket_ai_antileak.conf)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf`）
+- **Clash / Mihomo / FlClash / Clash Party**：[rules/mihomo_ai_antileak.yaml](rules/mihomo_ai_antileak.yaml)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml`）
+- **四端详细导入步骤**：[docs/CLIENT_GUIDE.md](docs/CLIENT_GUIDE.md)
+
 # 帮助
 
 ```text
@@ -62,11 +71,6 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/ch
   check.sh --clean              审计并关闭 Claude Code 非必要遥测
   check.sh --clean --reset-auth 换号前备份并清理旧号本地凭证缓存
   check.sh --gen                本机生成四端防漏规则与 IP 漂移守卫脚本
-
-四端 AI 防漏规则直链:
-  v2rayN / v2rayNG: https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json
-  Shadowrocket:     https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf
-  Clash / Mihomo:   https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml
 
 反馈问题: https://github.com/CatEacc/vps-ip-check/issues
 频道 / 群: https://t.me/CatCryptoMaster · https://t.me/loorigroup
