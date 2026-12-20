@@ -1,14 +1,10 @@
-# Mihomo / Clash Verge Rev 防漏分流规则片段 (CatEacc/vps-ip-check)
+# Mihomo / FlClash 防漏分流规则片段 (CatEacc/vps-ip-check)
 # 使用方式: 将 PROXY 替换为你的策略组名（如 "纯净家宽出口" 或 "AI 平台"）
 
 rules:
   # 1. 屏蔽 UDP 443 (QUIC) 与 WebRTC STUN，防暴露真实 IP
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   - DOMAIN-KEYWORD,stun.,REJECT
-  - DOMAIN,stun1.l.google.com,REJECT
-  - DOMAIN,stun2.l.google.com,REJECT
-  - DOMAIN,stun3.l.google.com,REJECT
-  - DOMAIN,stun4.l.google.com,REJECT
 
   # 2. AI 全家桶（Anthropic/OpenAI/Gemini/Grok/Perplexity/Cursor/Copilot 等 + 遥测域）
   - DOMAIN-SUFFIX,anthropic.com,PROXY
@@ -143,6 +139,12 @@ rules:
   - DOMAIN-SUFFIX,modelcontextprotocol.net,PROXY
   - DOMAIN-SUFFIX,gateway.ai.cloudflare.com,PROXY
   - DOMAIN-SUFFIX,ai.azure.com,PROXY
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,PROXY
+  - DOMAIN-SUFFIX,hcaptcha.com,PROXY
+  - DOMAIN-SUFFIX,arkoselabs.com,PROXY
+  - DOMAIN-SUFFIX,recaptcha.net,PROXY
+  - DOMAIN-SUFFIX,stripe.com,PROXY
+  - DOMAIN-SUFFIX,stripe.network,PROXY
   - IP-CIDR,24.199.123.28/32,PROXY,no-resolve
   - IP-CIDR,64.23.132.171/32,PROXY,no-resolve
 
