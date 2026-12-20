@@ -1,90 +1,116 @@
-# 四端客户端订阅导入与 AI 防漏分流教程
+# 四端客户端防傻教程（下载选包 + 订阅导入 + AI 防漏分流，逐屏红框实拍）
 
-> 适用软件：**电脑 v2rayN**、**安卓 v2rayNG**、**iPhone 小火箭（Shadowrocket）**、**Clash Verge Rev / FlClash / Mihomo**。
-> 配套防漏规则仓库：[CatEacc/vps-ip-check](https://github.com/CatEacc/vps-ip-check)
-
-用 Claude / ChatGPT / Gemini / Cursor 时，光有干净节点或住宅家宽还不够。如果客户端没拦截 UDP 443（QUIC）和 WebRTC STUN，或者漏掉了风控遥测域名（如 `datadoghq.com`、`statsig.com`、`sentry.io`），浏览器照样会悄悄走国内直连暴露真实 IP。按下面对应客户端配一次，以后永久生效。
+> 适用软件：**电脑 v2rayN（Win / Mac）**、**安卓 v2rayNG**、**iPhone / iPad 小火箭（Shadowrocket）**、**FlClash / Clash Party / Mihomo**。
+> 配套防漏仓库：[CatEacc/vps-ip-check](https://github.com/CatEacc/vps-ip-check) · 100 分在线防漏自检：https://cateacc.github.io/check.html
 
 ---
 
-## 一、Clash Verge Rev / FlClash / Mihomo（最省心）
+## 开始前先看这 5 条防傻铁律（30 秒避开 99% 的坑）
 
-### 1. 导入订阅
-1. 复制你的订阅链接（`https://...`）。
-2. 打开客户端左侧 **配置（Profiles）**，把链接粘进顶部输入框，点 **导入（Import）**。
-3. 点一下刚导入的配置文件设为当前激活，去 **代理（Proxies）** 页面选中你的线路，顶部模式确认选 **规则（Rule）**。
-
-### 2. 接入 AI 防漏分流规则
-- 如果你用的是 **LooriHost 专属订阅**，服务端已经默认内置了 278 条防漏规则（禁 QUIC + 封 STUN + AI 全家桶走代理 + 国内 IP 直连），导入就能直接用，不用手动折腾。
-- 如果你用的是其他自建订阅，打开 [mihomo_ai_antileak.yaml](https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml)，把里面的 `PROXY` 替换成你自己的策略组名，粘贴到你配置的 `rules:` 最前面保存即可。
+1. **千万别下载聊天框里弹出的 `.json` 附件**：Telegram / 微信发你 `https://...` 订阅链接时，只**长按/右键复制蓝色网址本身**，不要点那个绿色下载图标把文件下到手机里。
+2. **只从下方官方 GitHub / App Store 下载软件**：绝对不要去百度搜下载链接（全是假冒套壳和盗版木马）。
+3. **日常永远选「规则模式 / 配置 / 绕过大陆」**：不要无脑开「全局模式（Global）」，全局会把淘宝、微信、抖音全部绕到海外变卡，还会疯狂浪费流量。
+4. **v2rayN 导入防漏规则最容易漏的一步**：粘贴 `.json` 链接后，**必须先点窗口顶部第 4 个按钮「从订阅 Url 中导入规则」**，等下方刷出规则列表后再点「确定」保存（下文有 3 张红框图对照）。
+5. **用 Claude / ChatGPT / TikTok 前先花 10 秒验一下**：在浏览器打开 [https://cateacc.github.io/check.html](https://cateacc.github.io/check.html)，确认出口 IP、Claude 地区、WebRTC 与时区全绿再登号。
 
 ---
 
-## 二、电脑 v2rayN（Windows / macOS / Linux）
+## 一、Windows / macOS 电脑：`v2rayN`（最推荐，照红框点）
 
-### 1. 导入订阅
-1. 复制你的订阅链接（注意：**不要去下载浏览器或 TG 弹出的预览文件**，只复制蓝色网址本身）。
-2. 打开 v2rayN 主界面，直接按 **`Ctrl + V`** 粘贴。
-3. 点顶部 **订阅分组 -> 更新当前订阅（不通过代理 / 通过代理）**，刷出节点后右键「设为活动服务器」，底部开启 **系统代理** 或 **Tun 模式**（用 Claude Code / Cursor / 终端工具建议直接开 Tun）。
+### 1. 下载正版（别下错包）
+打开 [v2rayN 官方 Releases](https://github.com/2dust/v2rayN/releases) -> 展开底部 `Assets`：
+- **Windows 电脑**：照下图红框选 **`v2rayN-windows-64.zip`**（或 `v2rayN-windows-64-With-Core.zip`，自带完整运行环境），下载后**完整解压到文件夹**再双击 `v2rayN.exe`（千万别在压缩包里直接双击运行）；
+- **Mac 电脑**：M 系列芯片选 `v2rayN-macos-arm64.dmg`，老 Intel 芯片选 `v2rayN-macos-64.dmg`。
 
-### 2. 导入 AI 防漏分流规则（最容易漏点按钮的一步）
-规则直链：
+![v2rayN 官方下载版本红框指引](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_dl_v2rayn.png)
+
+### 2. 导入订阅并开启上网
+1. 复制你的订阅链接（`https://...`）或单条节点链接（`vless://...`）；
+2. 点一下 v2rayN 主界面，直接按 **`Ctrl + V`** 粘贴；
+3. 如果是订阅链接，点顶部 **`订阅分组 -> 更新当前订阅（不通过代理 / 通过代理）`** 刷出节点；
+4. 点一下节点按 **回车**（或右键「设为活动服务器」）；
+5. 主界面最底下一栏：系统代理选 **「自动配置系统代理」**，如果用 Claude Code / Cursor / 命令行工具，顺手打开底部的 **「启用 Tun」**。
+
+### 3. 一键导入 AI 防漏分流规则（照这 3 张红框图点，一步别漏）
+先复制下面这条防漏规则直链（自动屏蔽 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域，国内直连、AI 全家桶锁死代理）：
+
 ```text
 https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json
 ```
 
-按这 5 步走，一步别漏：
-1. 顶部点 **设置 -> 路由设置**。
-2. 点左上角 **添加**，进入「规则集设置」窗口。
-3. **第一行「别名」一定要填**（比如写 `AI防漏`）；**「域名解析策略」**选 **`IPIfNonMatch`**；下方「最终出站」保持默认的 **`proxy`**（旁边那行“可以填写配置别名，请确保存并唯一”只是输入框提示，不用管）。
-4. 把上面的 `.json` 链接粘进 **「可选地址 (Url)」**，然后**必须点一下窗口顶部第 4 个按钮「从订阅 Url 中导入规则」**。
-5. 等底下「规则列表」刷出多行 `block` / `proxy` / `direct` 规则后，再点右下角 **确定** 保存。回到主界面底部，把路由下拉框切到你刚建的 **`AI防漏`** 即可。
+进顶部 **`设置 -> 路由设置 -> 添加`**，照下面 3 张图依次操作：
 
-> 避坑：很多人只把链接粘进了输入框就直接点「确定」，结果规则列表是空的。一定要先点顶部「从订阅 Url 中导入规则」，看到底下刷出规则再保存。
+1. **填别名**（如 `AI防漏`）-> 域名解析策略选 **`IPIfNonMatch`** -> 粘贴上方 `.json` 链接 -> **必须点顶部「从订阅 Url 中导入规则」**：
 
----
+![v2rayN 防漏规则导入（1/3）：填别名、选 IPIfNonMatch、粘贴 JSON 链接、点顶部从订阅 Url 中导入](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/v2rayn_rule_01_fill.png)
 
-## 三、安卓 v2rayNG
+2. 弹窗问追加或替换时，新建的空规则集直接点 **「确定」**：
 
-### 1. 导入订阅
-1. 打开 v2rayNG -> 左上角菜单 -> **订阅分组设置** -> 右上角 `+`。
-2. 备注随便填，**可选地址（Url）**粘进你的订阅链接，点右上角勾保存。
-3. 回到首页 -> 右上角三个点 -> **更新订阅** -> 选中节点并点右下角连接。
+![v2rayN 防漏规则导入（2/3）：弹窗提示追加或替换时，新建空规则集直接点「确定」](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/v2rayn_rule_02_confirm.png)
 
-### 2. 导入 AI 防漏分流规则
-1. 先用手机浏览器打开下面这个链接，全选复制里面的全部文本：
-   ```text
-   https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json
-   ```
-2. 回到 v2rayNG -> 左上角菜单 -> **设置 -> 路由设置（自定义规则）**。
-3. 点右上角三个点 -> **从剪贴板导入规则** -> 确认保存。
-4. 回到设置里把 **域名解析策略** 改成 **`IPIfNonMatch`**，断开重连一下节点生效。
+3. 确认下方列表已经刷出 `block` / `proxy` / `direct` 规则后，点右下角 **「确定」** 保存；最后回到主界面最底部，把路由下拉框切到刚建的 **`AI防漏`** 即可：
+
+![v2rayN 防漏规则导入（3/3）：确认下方出现 AI 防漏与国内直连规则，点右下角「确定」保存，最后在主界面底部切换为该规则集](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/v2rayn_rule_03_save.png)
 
 ---
 
-## 四、iPhone / iPad 小火箭（Shadowrocket）
+## 二、Android 安卓手机：`v2rayNG`
+
+### 1. 下载正版
+打开 [v2rayNG 官方 Releases](https://github.com/2dust/v2rayNG/releases) -> 展开底部 `Assets`，绝大多数安卓手机照红框选 **`v2rayNG_x.x.x_arm64-v8a.apk`**（老机型装不上再选 `universal.apk`）：
+
+![v2rayNG 官方下载版本红框指引](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/guide_dl_v2rayng.png)
+
+### 2. 导入订阅
+1. 打开 v2rayNG -> 左上角 `≡` -> **订阅分组设置** -> 右上角 `+`；
+2. 备注随便填，**可选地址（Url）** 粘进订阅链接，点右上角 `✓` 保存；
+3. 回到首页 -> 右上角 `⋮` -> **更新订阅** -> 选中节点 -> 点右下角「V」按钮启动。
+
+### 3. 导入 AI 防漏分流规则
+安卓版没有「从 URL 导入规则」按钮，按下面 3 步操作：
+1. 用手机浏览器打开 `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json`，全选复制里面的全部文本；
+2. 打开 v2rayNG -> 左上角 `≡` -> **路由设置** -> 右上角 `⋮` -> 点 **「从剪贴板导入规则」**；
+3. 回到设置确认 **域名解析策略** 为 **`IPIfNonMatch`**，断开重连一次节点即可生效。
+
+---
+
+## 三、iPhone / iPad：`Shadowrocket`（小火箭）
 
 ### 1. 导入订阅
-- **扫码导入**：如果你拿到的是小火箭专属 `sub://` 二维码，直接点首页左上角「扫一扫」就能自动建好订阅。
-- **手动粘贴**：点首页右上角 `+` -> 第一行 **类型** 改成 **`Subscribe（订阅）`** -> **URL** 粘贴订阅链接 -> 右上角 **完成**。
-- 顺手去右下角 **设置 -> 订阅** 里打开 **「打开时更新」**，以后换中转或切备线时不用手动刷新。
+- **先确认版本**：用外区 Apple ID 在 App Store 把小火箭更新到**最新版本**（老版本不兼容 Xray 新版后量子握手，会出现能 Ping 通但打不开网页）；
+- **添加订阅**：首页右上角 `+` -> 第一行 **类型** 选 **`Subscribe（订阅）`** -> **URL** 粘贴订阅链接 -> 右上角 **完成**；
+- **建议开启**：进底部 `设置 -> 订阅` 打开 **「打开时更新」**，以后线路维护切备线不用手动点刷新。
 
 ### 2. 导入 AI 防漏分流规则
-1. 点底部 **配置（Config）** -> 右上角 `+` -> 粘贴下面链接点下载：
+1. 点底部 **配置（Config）** -> 右上角 `+` -> 粘贴下方链接点下载：
    ```text
    https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf
    ```
-2. 点一下刚下好的 `shadowrocket_ai_antileak.conf`，选 **使用配置**。
-3. 回到 **首页**，把顶部的 **全局路由** 选成 **「配置」**，打开连接开关。
+2. 点一下刚下好的 `shadowrocket_ai_antileak.conf`，选 **「使用配置」**；
+3. 回到首页，确认顶部 **全局路由** 为 **「配置」**（不要选「代理」或「直连」），打开连接开关即可。
 
-> 避坑：
-> - 导完防漏规则后，全局路由必须选 **「配置」** 规则才会生效（选「代理」会绕过分流规则，连国内 App 也全走海外节点）。
-> - 如果导入 `VLESS + REALITY + Vision` 节点后测速一直超时，先去 App Store 确认小火箭已更新到最新版（多年前共享 ID 下的老版本不支持 `xtls-rprx-vision` 流控）。
+> **小火箭测速小提醒**：中转线路测延迟去 `设置 -> 延迟测试方法` 选 **Connect**；纯自建直连节点选 **TCP**。
 
 ---
 
-## 五、10 秒自检是否漏流
+## 四、`FlClash` / `Clash Party` / `Mihomo`（全端通用，最省心）
 
-配完之后顺手确认两件事：
-1. 打开 [browserleaks.com/webrtc](https://browserleaks.com/webrtc)，确认没有露出你的国内宽带公网 IP。
-2. 电脑端可一键运行本仓库的检测脚本 [check.ps1](https://github.com/CatEacc/vps-ip-check) / `check.sh`，核对出口 IP 类型和 AI 平台连通性。
+### 1. 下载与导入订阅
+- 推荐客户端：[FlClash 官方 Releases](https://github.com/chen08209/FlClash/releases) 或 Clash Party（均基于最新 Mihomo 内核）；
+- 打开客户端左侧 **配置（Profiles）** -> 粘贴订阅链接点 **导入（Import）** -> 选中该配置；
+- 到 **代理（Proxies）** 页面选好节点，出站模式保持 **规则（Rule）**，电脑端建议同时开启 **系统代理 + TUN**，并在设置里打开 **「统一延迟」**。
+
+### 2. 接入 AI 防漏分流规则
+- **LooriHost 专属订阅**：服务端已默认内置防漏分流规则（禁 QUIC + 封 STUN + AI 走代理 + 国内直连），导入即用无需额外配置；
+- **其他自建订阅**：可直接搭配 [`CatEacc/vps-clash-runbook`](https://github.com/CatEacc/vps-clash-runbook) 的 `override.js` 覆写脚本，或打开 [mihomo_ai_antileak.yaml](https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml) 把其中的 `PROXY` 换成你自己的策略组名粘贴到 `rules:` 最前面。
+
+---
+
+## 五、导入完成后 10 秒验真（防漏最后一步）
+
+1. **网页端 10 秒自检**：打开 [https://cateacc.github.io/check.html](https://cateacc.github.io/check.html)，确认出口 IP、Claude 支持地区、WebRTC 与时区全绿；
+2. **Windows 本机 6 步深度防漏体检**（扫国内 IPv6 前缀 `240e/2408/2409`、本地镜像源与时区）：
+   ```powershell
+   irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
+   ```
+3. **多号隔离与 Claude Max 物理断网锁**：前往 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)（提供 70KB 单文件轻量隔离与 Docker 双容器 `iptables OUTPUT DROP` 物理断网锁双模式）。
