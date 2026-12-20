@@ -5,6 +5,10 @@ rules:
   # 1. 屏蔽 UDP 443 (QUIC) 与 WebRTC STUN，防暴露真实 IP
   - AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
   - DOMAIN-KEYWORD,stun.,REJECT
+  - DOMAIN,stun1.l.google.com,REJECT
+  - DOMAIN,stun2.l.google.com,REJECT
+  - DOMAIN,stun3.l.google.com,REJECT
+  - DOMAIN,stun4.l.google.com,REJECT
 
   # 2. AI 全家桶（Anthropic/OpenAI/Gemini/Grok/Perplexity/Cursor/Copilot 等 + 遥测域）
   - DOMAIN-SUFFIX,anthropic.com,PROXY
