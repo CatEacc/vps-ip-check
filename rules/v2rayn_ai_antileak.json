@@ -39,7 +39,11 @@
     "remarks": "屏蔽WebRTC_STUN防漏真IP",
     "outboundTag": "block",
     "domain": [
-      "keyword:stun."
+      "keyword:stun.",
+      "full:stun1.l.google.com",
+      "full:stun2.l.google.com",
+      "full:stun3.l.google.com",
+      "full:stun4.l.google.com"
     ],
     "enabled": true,
     "locked": false
