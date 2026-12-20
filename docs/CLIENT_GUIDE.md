@@ -30,6 +30,7 @@
 3. 如果是订阅链接，点顶部 **`订阅分组 -> 更新当前订阅（不通过代理 / 通过代理）`** 刷出节点；
 4. 点一下节点按 **回车**（或右键「设为活动服务器」）；
 5. 主界面最底下一栏：系统代理选 **「自动配置系统代理」**，如果用 Claude Code / Cursor / 命令行工具，顺手打开底部的 **「启用 Tun」**。
+   > **Mac 弹窗提示**：点开「启用 Tun」时如果弹出 **「系统的 sudo 密码」**，不是让你新设密码，直接输入你这台 **Mac 电脑平时开机解锁屏的密码**点确定即可（如果只用浏览器，也可以点取消并关掉「启用 Tun」，只留「自动配置系统代理」）。
 
 ### 3. 一键导入 AI 防漏分流规则（照这 3 张红框图点，一步别漏）
 先复制下面这条防漏规则直链（自动屏蔽 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域，国内直连、AI 全家桶锁死代理）：
@@ -52,10 +53,9 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_anti
 
 ![v2rayN 防漏规则导入（3/3）：确认下方出现 AI 防漏与国内直连规则，点右下角「确定」保存，最后在主界面底部切换为该规则集](https://raw.githubusercontent.com/CatEacc/vps-xray-runbook/main/docs/images/v2rayn_rule_03_save.png)
 
-> **Mac 版 `v2rayN` 必看 3 个高频避坑（实机踩坑汇总）：**
-> 1. **切到 `AI防漏` 后启动失败，日志报 `failed to open geoip.dat`**：Mac 版刚装完默认缺少地理规则库。先把底部路由临时切回「V4-全局」连上网 -> 点顶部「检查更新」-> 确保 `GeoFiles` 为 `On` 后点右下角 **「检查更新」**（注意别只点「仅检查」）-> 等下完再切回 `AI防漏` 点顶部「重启服务」即可。
-> 2. **打开「启用 Tun」弹出「系统的 sudo 密码」**：这不是让你新设密码，直接输入你这台 **Mac 电脑的开机解锁密码**点确定即可（如果平时只用浏览器，也可以点取消并关闭「启用 Tun」，只留「自动配置系统代理」）。
-> 3. **Chrome 打开 Google 提示 `ERR_QUIC_PROTOCOL_ERROR`**：防漏规则会主动封堵 UDP 443 QUIC；如果 Chrome 缓存导致报错，在地址栏输入 `chrome://flags/#enable-quic` 将第一项改为 `Disabled` 重启浏览器即永久解决。
+> **如果切完 `AI防漏` 连不上（常见于 Mac 版刚装完）**：
+> - 日志报 `failed to open geoip.dat`：先把底部临时切回「V4-全局」连上网 -> 点顶部「检查更新」-> 确认 `GeoFiles` 为 `On` 后点右下角 **「检查更新」**（别只点「仅检查」）-> 等下完再切回 `AI防漏` 点顶部「重启服务」；
+> - Chrome 打开 Google 报 `ERR_QUIC_PROTOCOL_ERROR`：在地址栏输入 `chrome://flags/#enable-quic`，把第一项改为 `Disabled` 点右下角重启浏览器即永久解决。
 
 ---
 
