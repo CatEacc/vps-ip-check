@@ -96,7 +96,7 @@ Blocks **UDP 443 (QUIC)** and **WebRTC STUN**, routes **280+ AI & telemetry doma
 | **v2rayN (Desktop)** | Routing -> Add -> **Import from subscription URL** (Domain strategy: `IPIfNonMatch`) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
 | **v2rayNG (Android)** | Copy full JSON from URL -> Routing -> `⋮` -> **Import from clipboard** (`IPIfNonMatch`) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
 | **Shadowrocket (iOS)** | Config -> `+` -> Paste URL -> Enable -> Global Routing: `Config` | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf` |
-| **Clash Verge Rev / Mihomo / FlClash** | Merge rule snippet or use [vps-clash-runbook](https://github.com/CatEacc/vps-clash-runbook) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
+| **Mihomo / FlClash / Mihomo Party** | Merge rule snippet or use [vps-clash-runbook](https://github.com/CatEacc/vps-clash-runbook) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
 
 ---
 
