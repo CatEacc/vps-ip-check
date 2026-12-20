@@ -1,5 +1,33 @@
 [
   {
+    "remarks": "私网与局域网直连",
+    "outboundTag": "direct",
+    "ip": [
+      "127.0.0.0/8",
+      "10.0.0.0/8",
+      "100.64.0.0/10",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "169.254.0.0/16",
+      "224.0.0.0/4",
+      "::1/128",
+      "fc00::/7",
+      "fe80::/10",
+      "ff00::/8"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
+    "remarks": "局域网域名直连",
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:private"
+    ],
+    "enabled": true,
+    "locked": false
+  },
+  {
     "remarks": "屏蔽QUIC(UDP443)",
     "outboundTag": "block",
     "network": "udp",
@@ -11,36 +39,7 @@
     "remarks": "屏蔽WebRTC_STUN防漏真IP",
     "outboundTag": "block",
     "domain": [
-      "keyword:stun.",
-      "full:stun1.l.google.com",
-      "full:stun2.l.google.com",
-      "full:stun3.l.google.com",
-      "full:stun4.l.google.com"
-    ],
-    "enabled": true,
-    "locked": false
-  },
-  {
-    "remarks": "私网与局域网直连",
-    "outboundTag": "direct",
-    "ip": [
-      "127.0.0.0/8",
-      "10.0.0.0/8",
-      "172.16.0.0/12",
-      "192.168.0.0/16",
-      "169.254.0.0/16",
-      "::1/128",
-      "fc00::/7",
-      "fe80::/10"
-    ],
-    "enabled": true,
-    "locked": false
-  },
-  {
-    "remarks": "局域网域名直连",
-    "outboundTag": "direct",
-    "domain": [
-      "geosite:private"
+      "keyword:stun."
     ],
     "enabled": true,
     "locked": false
@@ -181,6 +180,12 @@
       "domain:modelcontextprotocol.net",
       "domain:gateway.ai.cloudflare.com",
       "domain:ai.azure.com",
+      "domain:challenges.cloudflare.com",
+      "domain:hcaptcha.com",
+      "domain:arkoselabs.com",
+      "domain:recaptcha.net",
+      "domain:stripe.com",
+      "domain:stripe.network",
       "geosite:openai",
       "geosite:anthropic"
     ],
