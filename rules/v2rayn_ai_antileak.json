@@ -24,7 +24,14 @@
     "remarks": "私网与局域网直连",
     "outboundTag": "direct",
     "ip": [
-      "geoip:private"
+      "127.0.0.0/8",
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "169.254.0.0/16",
+      "::1/128",
+      "fc00::/7",
+      "fe80::/10"
     ],
     "enabled": true,
     "locked": false
@@ -329,7 +336,6 @@
     "remarks": "Telegram官方IP段",
     "outboundTag": "proxy",
     "ip": [
-      "geoip:telegram",
       "91.105.192.0/23",
       "91.108.4.0/22",
       "91.108.8.0/21",
