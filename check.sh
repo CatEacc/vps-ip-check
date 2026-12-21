@@ -39,23 +39,43 @@ info() { printf -- "  ${CYAN}[信息]${R} %s\n" "$*"; }
 hr()   { printf -- "  ${GREEN}──────────────────────────────────────────────────────────${R}\n"; }
 
 print_cateacc_logo() {
-  local G1="${ESC}[38;5;46m" G2="${ESC}[38;5;49m" G3="${ESC}[38;5;51m" G4="${ESC}[38;5;75m" G5="${ESC}[38;5;135m" G6="${ESC}[38;5;171m" G7="${ESC}[38;5;205m"
   if [ -z "$ESC" ]; then
-    G1="" G2="" G3="" G4="" G5="" G6="" G7=""
+    cat <<'BANNER'
+     ______      __  ______               
+    / ____/___ _/ /_/ ____/___ ___________
+   / /   / __ `/ __/ __/ / __ `/ ___/ ___/
+  / /___/ /_/ / /_/ /___/ /_/ / /__/ /__  
+  \____/\__,_/\__/_____/\__,_/\___/\___/  
+BANNER
+    return
   fi
-  awk -v c1="$G1" -v c2="$G2" -v c3="$G3" -v c4="$G4" -v c5="$G5" -v c6="$G6" -v c7="$G7" -v rs="$R" -v bd="$B" '
+  awk -v stops="103,232,249;56,189,248;59,130,246;244,63,94;251,146,60;253,224,71" -v esc="$ESC" -v rs="$R" -v bd="$B" '
+  BEGIN {
+    n = split(stops, arr, ";")
+    for (i = 1; i <= n; i++) {
+      split(arr[i], rgb, ",")
+      sr[i] = rgb[1]; sg[i] = rgb[2]; sb[i] = rgb[3]
+    }
+  }
   {
     line = $0
-    while (length(line) < 42) line = line " "
-    printf "  %s%s%s%s%s%s%s%s%s%s%s%s%s%s%s\n", \
-      bd c1, substr(line, 1, 6), \
-      c2, substr(line, 7, 6), \
-      c3, substr(line, 13, 6), \
-      c4, substr(line, 19, 6), \
-      c5, substr(line, 25, 6), \
-      c6, substr(line, 31, 6), \
-      c7, substr(line, 37, 6), \
-      rs
+    len = length(line)
+    printf "  %s", bd
+    for (j = 1; j <= len; j++) {
+      ch = substr(line, j, 1)
+      if (ch == " ") { printf " "; continue }
+      t = (j - 1) / 41.0
+      if (t > 1) t = 1
+      pos = t * (n - 1) + 1
+      idx = int(pos)
+      if (idx >= n) idx = n - 1
+      f = pos - idx
+      r = int(sr[idx] + (sr[idx+1] - sr[idx]) * f + 0.5)
+      g = int(sg[idx] + (sg[idx+1] - sg[idx]) * f + 0.5)
+      b = int(sb[idx] + (sb[idx+1] - sb[idx]) * f + 0.5)
+      printf "%s[38;2;%d;%d;%dm%s", esc, r, g, b, ch
+    }
+    printf "%s\n", rs
   }
   ' <<'BANNER'
    ______      __  ______               
