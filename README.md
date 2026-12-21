@@ -1,73 +1,66 @@
 # 介绍
 
-最好用的住宅家宽 IP 纯净度检测 & 四端 AI 防漏分流规则库（Docker 物理断网锁已独立升级至 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
+一键验真你的节点 / 住宅家宽 IP 纯净度，顺带查出本机 IPv6、DNS、时区与中转漏流，并附带 **v2rayN / 小火箭 / Clash 四端防封分流规则**。
+
+（需要 Chrome 独立隔离沙箱与 Docker 物理断网锁，请移步独立升级版仓库：[`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
 
 ![vps-ip-check 6 步深度防漏体检与四端规则库](docs/ipcheck_preview.png)
 
-# 特点
+# 纯新手 3 步防封自检（不用懂技术）
 
-- 快速体检 (10 秒出结果)
-- 无敌好用
-- 零学习成本
-- 拒绝玄学假打分
-- 6 大数据库原始字段交叉验 IP
-- 一眼分辨双 ISP 真家宽与机房广播段
-- 支持 Windows / macOS / Linux / VPS 全平台
-- 一键抓出国内 IPv6 前缀 (240e/2408/2409) 泄露
-- 一键抓出本机开发镜像源与系统时区冲突
-- 一键审计中转机 3x-ui / Xray / sing-box 漏流
-- 一键备份并清理旧号 Claude 缓存与遥测
-- 一键生成 v2rayN / v2rayNG / 小火箭 / Clash 四端防漏规则
-- 封堵 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域
-- 内置 Docker 双容器物理断网锁沙箱 (iptables OUTPUT DROP)
-- 100% 明文源码可审计
-- 还有更多...
+### 第 1 步：复制对应系统的一条命令，粘进终端回车
 
-# 设计理念
-
-设计理念为：**只看原始字段、抓全隐形漏流、物理级防穿帮**
-
-很多人买了干净美国节点甚至真家宽，用 Claude / ChatGPT / TikTok 依然被封，90% 是因为光猫偷偷分了国内 IPv6、本地镜像源和时区冲突，或者代理重启瞬间回退直连。
-
-本仓库从“客观验真 IP -> 抓本机与中转漏洞 -> 四端防漏规则 -> Docker 物理断网锁”一条龙兜底。
-
-# 文档
-
-门户与 100 分在线自检：https://cateacc.github.io/check.html · [30 秒四端极速上手指南](https://cateacc.github.io/start.html)
-
-[四端防傻图文教程](docs/CLIENT_GUIDE.md) · [ZeroLeak 物理断网锁工作台](https://github.com/CatEacc/ZeroLeak) · [English](docs/README_EN.md)
-
-原生双 ISP 家宽（美国 ATT / Verizon / 台湾 HiNet，合租/独享按需定制，私信看实测与报价）：https://t.me/yuanshenSHBot
-
-# 安装
-
-Windows (PowerShell) 一键 6 步体检（纯只读）：
+**Windows（打开 PowerShell 直接粘贴回车，纯只读 6 步体检）：**
 
 ```powershell
 irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
 ```
 
-Linux / macOS / VPS 交互菜单：
+**macOS / Linux / VPS（打开终端粘贴回车，交互菜单）：**
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
 ```
 
 > 还没买 VPS？自建机房推荐（含 AFF 官网同价）：[搬瓦工 BandwagonHost（优惠码 `BWHCGLUKKB` 立减 6.77%）](https://bandwagonhost.com/aff.php?aff=86554) · [DMIT 美西 / 亚太三网优化](https://www.dmit.io/aff.php?aff=27495)
+>
+> 需要原生双 ISP 家宽（美国 ATT / Verizon / 台湾 HiNet）或技术支持？联系 [@yuanshenSHBot](https://t.me/yuanshenSHBot)。
 
-# 四端 AI 防漏分流规则
+### 第 2 步：对照报告看清 3 件事（纯只读，不会改坏电脑）
 
-全部采用「国内域名/IP 直连 + 高风控 AI 强制代理 + 漏网兜底走代理」白名单机制（先封 UDP 443 QUIC、WebRTC STUN 与 280+ 风控遥测域，绝不拿国内 IP 试探直连海外站）：
+- **IP 真假一眼看穿**：用 6 大数据库原始字段交叉核对，直接分辨真双 ISP 住宅家宽还是机房广播 IP，拒绝玄学假打分。
+- **本机隐形漏流**：自动抓出光猫偷偷分配的国内 IPv6（`240e / 2408 / 2409`）、本机开发镜像源冲突、系统时区不匹配与 Claude 遥测。
+- **中转机审计（VPS 端）**：在服务器上跑一次即可查出 3x-ui / Xray / sing-box 是否漏流或未禁用 IPv6。
+
+### 第 3 步：给客户端导入对应的防漏分流规则
+
+全部采用「国内正常直连 + AI 全家桶 / 人机验证 / 支付强制走代理 + 漏网兜底走代理」白名单分流，先拦截 `UDP 443 (QUIC)` 和 `WebRTC STUN`，绝不拿国内 IP 试探海外高风控站：
 
 - **v2rayN / v2rayNG**：[rules/v2rayn_ai_antileak.json](rules/v2rayn_ai_antileak.json)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json`）
 - **Shadowrocket（小火箭）**：[rules/shadowrocket_ai_antileak.conf](rules/shadowrocket_ai_antileak.conf)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf`）
 - **Clash / Mihomo / FlClash / Clash Party**：[rules/mihomo_ai_antileak.yaml](rules/mihomo_ai_antileak.yaml)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml`）
-- **四端详细导入步骤**：[docs/CLIENT_GUIDE.md](docs/CLIENT_GUIDE.md)
+- **不会导入？** 直接照着 [四端防傻图文教程](docs/CLIENT_GUIDE.md) 或 [30 秒四端极速上手指南](https://cateacc.github.io/start.html) 点红框操作即可。
+
+# 核心特点
+
+- **6 库交叉验真**：直接读取多库原始 ASN / ISP / 代理与机房字段，配合 PTR 反向解析与 AI 平台连通性测试，10 秒看清 IP 真实底细。
+- **专抓隐形封号元凶**：很多用户买了干净节点甚至真家宽依然被封 Claude / ChatGPT / TikTok，90% 是国内 IPv6、WebRTC、QUIC 绕行或时区/遥测穿帮，本脚本一次扫全。
+- **Claude Code 换号与遥测清理**：支持一键关闭非必要遥测，换号前自动备份并清理旧号本地凭证缓存，避免连坐。
+- **四端防漏规则开箱即用**：覆盖 v2rayN / v2rayNG / 小火箭 / Mihomo 全系列客户端，内置 280+ AI、验证码与支付关联域名防分裂。
+- **100% 明文可审计**：纯 PowerShell / Shell 源码公开，默认体检模式全程只读、零系统改动。
+
+# 文档与在线工具
+
+- **100 分网页版在线自检（免跑脚本）**：[https://cateacc.github.io/check.html](https://cateacc.github.io/check.html)
+- **30 秒客户端上手指南**：[https://cateacc.github.io/start.html](https://cateacc.github.io/start.html)
+- **四端防傻图文教程**：[docs/CLIENT_GUIDE.md](docs/CLIENT_GUIDE.md)
+- **防封隔离沙箱 & 物理断网锁**：[CatEacc/ZeroLeak](https://github.com/CatEacc/ZeroLeak)
+- **多语言与门户**：[English](docs/README_EN.md) · [开源总门户](https://cateacc.github.io/)
 
 # 帮助
 
 ```text
-常用直达参数:
+常用直达参数 (check.sh):
 
   check.sh --ip                 6 库客观验当前出口 IP + PTR + AI 平台可达性
   check.sh --ip --proxy URL     挂指定 SOCKS5 / HTTP 代理测家宽落地出口
