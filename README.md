@@ -2,8 +2,6 @@
 
 最好用的住宅家宽 IP 纯净度检测 & 四端 AI 防漏分流规则库（Docker 物理断网锁已独立升级至 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
 
-> **自建机房推荐（含 AFF 官网同价）**：[搬瓦工 BandwagonHost（优惠码 `BWHCGLUKKB` 立减 6.77%）](https://bandwagonhost.com/aff.php?aff=86554) · [DMIT 美西 / 亚太三网优化](https://www.dmit.io/aff.php?aff=27495)
-
 ![vps-ip-check 6 步深度防漏体检与四端规则库](docs/ipcheck_preview.png)
 
 # 特点
@@ -54,6 +52,8 @@ Linux / macOS / VPS 交互菜单：
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
 ```
+
+> 还没买 VPS？自建机房推荐（含 AFF 官网同价）：[搬瓦工 BandwagonHost（优惠码 `BWHCGLUKKB` 立减 6.77%）](https://bandwagonhost.com/aff.php?aff=86554) · [DMIT 美西 / 亚太三网优化](https://www.dmit.io/aff.php?aff=27495)
 
 # 四端 AI 防漏分流规则
 
