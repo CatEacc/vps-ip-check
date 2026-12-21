@@ -1,6 +1,8 @@
 # 介绍
 
-最好用的住宅家宽 IP 纯净度检测 & AI 防漏脚本，内置 Docker 零泄露沙箱
+最好用的住宅家宽 IP 纯净度检测 & 四端 AI 防漏分流规则库（Docker 物理断网锁已独立升级至 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
+
+![vps-ip-check 6 步深度防漏体检与四端规则库](docs/ipcheck_preview.png)
 
 # 特点
 
@@ -31,9 +33,9 @@
 
 # 文档
 
-门户与 100 分在线自检：https://cateacc.github.io/check.html
+门户与 100 分在线自检：https://cateacc.github.io/check.html · [30 秒四端极速上手指南](https://cateacc.github.io/start.html)
 
-Docker 双容器零泄露沙箱教程：[docker/claude-sandbox/README.md](docker/claude-sandbox/README.md) · [四端规则导入教程](docs/CLIENT_GUIDE.md) · [English](docs/README_EN.md)
+[四端防傻图文教程](docs/CLIENT_GUIDE.md) · [ZeroLeak 物理断网锁工作台](https://github.com/CatEacc/ZeroLeak) · [English](docs/README_EN.md)
 
 原生双 ISP 家宽（美国 ATT / Verizon / 台湾 HiNet，合租/独享按需定制，私信看实测与报价）：https://t.me/yuanshenSHBot
 
