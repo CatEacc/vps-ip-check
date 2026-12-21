@@ -77,6 +77,8 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_anti
 2. 打开 v2rayNG -> 左上角 `≡` -> **路由设置** -> 右上角 `⋮` -> 点 **「从剪贴板导入规则」**；
 3. 回到设置确认 **域名解析策略** 为 **`IPIfNonMatch`**，断开重连一次节点即可生效。
 
+> **安卓防漏小提醒**：如果自检页提示 DNS 泄露或部分流量绕过代理，去手机 `系统设置 -> 网络与互联网（或更多连接）-> 私人 DNS` 设为 **关闭**（统一交由 `v2rayNG` 接管）；若节点不支持 IPv6，顺手在 `v2rayNG` 设置里关闭 IPv6 路由，防止运营商 IPv6 直连泄露。
+
 ---
 
 ## 三、iPhone / iPad：`Shadowrocket`（小火箭）
@@ -94,7 +96,10 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_anti
 2. 点一下刚下好的 `shadowrocket_ai_antileak.conf`，选 **「使用配置」**；
 3. 回到首页，确认顶部 **全局路由** 为 **「配置」**（不要选「代理」或「直连」），打开连接开关即可。
 
-> **小火箭测速小提醒**：中转线路测延迟去 `设置 -> 延迟测试方法` 选 **Connect**；纯自建直连节点选 **TCP**。
+> **小火箭防漏与测速提醒**：
+> - **从源头掐断 WebRTC STUN**：进底部 `设置 -> UDP` 打开 **「禁用 STUN」**（若平时需要用网页音视频通话，受影响时按需关回）；
+> - **Safari 防绕过**：进手机 `系统设置 -> 顶部 Apple 账户 -> iCloud -> 专用代理`，关闭 **iCloud 专用代理（Private Relay）**，避免 Safari 流量走苹果中继而绕开小火箭；
+> - **测速数字看哪项**：中转线路去 `设置 -> 延迟测试方法` 选 **Connect**；纯自建直连节点选 **TCP**。
 
 ---
 
