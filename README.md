@@ -22,6 +22,18 @@ irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
 ```
 
+**不想跑脚本？零安装 AI 一键验货（复制发给 ChatGPT / Claude / Gemini / 任意联网 AI，详见 [AUDIT.md](AUDIT.md)）：**
+
+```text
+待检测 IP：<替换为你的出口 IP>
+
+请完整阅读并严格按照以下客观审计标准执行核验：
+https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
+
+主动联网查询文中所列的权威商业情报库与公开路由数据，交叉核对后输出中文版《IP 客观验货单》。
+所有结论必须附带可点击复查的原始查询链接；查不到的字段明确写“未查到”，严禁编造或引用国内野鸡纯净度网站打分。
+```
+
 > 还没买 VPS？自建机房推荐（含 AFF 官网同价）：[搬瓦工 BandwagonHost（优惠码 `BWHCGLUKKB` 立减 6.77%）](https://bandwagonhost.com/aff.php?aff=86554) · [DMIT 美西 / 亚太三网优化](https://www.dmit.io/aff.php?aff=27495)
 >
 > 需要原生双 ISP 家宽（美国 ATT / Verizon / 台湾 HiNet）或技术支持？联系 [@yuanshenSHBot](https://t.me/yuanshenSHBot)。
