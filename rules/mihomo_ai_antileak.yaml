@@ -26,10 +26,24 @@ rules:
   - DOMAIN-SUFFIX,claudemcpclient.com,PROXY
   - DOMAIN-SUFFIX,claudestudio.com,PROXY
   - DOMAIN-SUFFIX,claudepages.dev,PROXY
+  - DOMAIN-SUFFIX,claudeacademy.com,PROXY
+  - DOMAIN-SUFFIX,chatbotclaude.com,PROXY
+  - DOMAIN-SUFFIX,anthropic.auth0.com,PROXY
+  - DOMAIN-SUFFIX,anthropic-com.ghost.io,PROXY
+  - DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net,PROXY
   - DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,PROXY
   - DOMAIN-SUFFIX,datadoghq.com,PROXY
   - DOMAIN-SUFFIX,statsig.com,PROXY
+  - DOMAIN-SUFFIX,statsigapi.net,PROXY
+  - DOMAIN-SUFFIX,usefathom.com,PROXY
   - DOMAIN-SUFFIX,sentry.io,PROXY
+  - DOMAIN-SUFFIX,siftscience.com,PROXY
+  - DOMAIN-SUFFIX,intercom.io,PROXY
+  - DOMAIN-SUFFIX,intercomcdn.com,PROXY
+  - DOMAIN-SUFFIX,intercomassets.com,PROXY
+  - DOMAIN-SUFFIX,intercom-messenger.com,PROXY
+  - DOMAIN-SUFFIX,withpersona.com,PROXY
+  - DOMAIN-SUFFIX,yoti.com,PROXY
   - DOMAIN-SUFFIX,oaistatsig.com,PROXY
   - DOMAIN-SUFFIX,openai.com,PROXY
   - DOMAIN-SUFFIX,openai.org,PROXY
@@ -151,6 +165,10 @@ rules:
   - DOMAIN-SUFFIX,stripe.network,PROXY
   - IP-CIDR,24.199.123.28/32,PROXY,no-resolve
   - IP-CIDR,64.23.132.171/32,PROXY,no-resolve
+  - IP-CIDR,34.8.0.0/16,PROXY,no-resolve
+  - IP-CIDR,160.79.104.0/21,PROXY,no-resolve
+  - IP-CIDR,153.61.208.0/20,PROXY,no-resolve
+  - IP-CIDR,153.61.224.0/22,PROXY,no-resolve
 
   # 3. Google / Telegram / X / Meta / TikTok 海外 / 流媒体
   - DOMAIN-SUFFIX,google.com,PROXY

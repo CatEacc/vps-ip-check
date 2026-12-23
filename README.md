@@ -51,6 +51,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/ch
 
 # 文档与在线工具
 
+- **AI 零安装一键验货提示词**：[AUDIT.md](AUDIT.md)（发给任意联网 AI，按 5 条客观硬标准生成中文 IP 验货单）
 - **100 分网页版在线自检（免跑脚本）**：[https://cateacc.github.io/check.html](https://cateacc.github.io/check.html)
 - **30 秒客户端上手指南**：[https://cateacc.github.io/start.html](https://cateacc.github.io/start.html)
 - **四端防傻图文教程**：[docs/CLIENT_GUIDE.md](docs/CLIENT_GUIDE.md)
