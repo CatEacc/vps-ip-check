@@ -1,8 +1,26 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg">
+  <img alt="vps-ip-check — 住宅家宽 6 库验真与四端 AI 防封规则总库" src="docs/hero-dark.svg" width="100%">
+</picture>
+
 # 介绍
 
-一键验真你的节点 / 住宅家宽 IP 纯净度，顺带查出本机 IPv6、DNS、时区与中转漏流，并附带 **v2rayN / 小火箭 / Clash 四端防封分流规则**。
+一键验真你的节点 / 住宅家宽 IP 纯净度，顺带查出本机 IPv6、DNS、时区与中转漏流，并统一维护 **v2rayN / 小火箭（Shadowrocket）/ Mihomo / Clash 四端 AI 防封分流规则总库**（内置 Persona KYC 与反欺诈探针白名单、WebRTC STUN 拦截与 `#proxy` 零泄露 DoH）。
 
 （需要 Chrome 独立隔离沙箱与 Docker 物理断网锁，请移步独立升级版仓库：[`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
+
+<details>
+<summary><strong>懒人入口：复制提示词发给 AI Agent（Codex / Antigravity / Claude Code），一键帮你备份、接入四端规则并验收</strong></summary>
+
+```text
+请读取 https://github.com/CatEacc/vps-ip-check 的规则目录（rules/），帮我把本机正在使用的代理客户端（Mihomo / FlClash / v2rayN / Shadowrocket）接入 AI 防封分流规则：
+1. 先完整备份我现有的代理配置，保留我原有的节点订阅不变；
+2. 写入对应的 AI 防封规则（强制放行 OpenAI / Anthropic / Gemini / 遥测 / Stripe / Persona KYC 探针 fpcdn.io、fptls.com、fpjs.io、withpersona.com，拦截 UDP 443 QUIC 与 WebRTC STUN，关闭 IPv6）；
+3. 重载客户端后，帮我跑一遍 IP 出口、DNS 归属、IPv6 与时区一致性检测，输出验收结果和备份恢复路径。
+```
+
+</details>
 
 ![vps-ip-check 6 步深度防漏体检与四端规则库](docs/ipcheck_preview.png)
 
@@ -46,12 +64,17 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 
 ### 第 3 步：给客户端导入对应的防漏分流规则
 
-全部采用「国内正常直连 + AI 全家桶 / 人机验证 / 支付强制走代理 + 漏网兜底走代理」白名单分流，先拦截 `UDP 443 (QUIC)` 和 `WebRTC STUN`，绝不拿国内 IP 试探海外高风控站：
+全部采用「国内正常直连 + AI 全家桶 / 人机验证 / Persona KYC / 支付强制走代理 + 漏网兜底走代理」白名单分流，内置 `UDP 443 (QUIC)` 与 `WebRTC STUN` 拦截，绝不拿国内 IP 试探海外高风控站：
 
-- **v2rayN / v2rayNG**：[rules/v2rayn_ai_antileak.json](rules/v2rayn_ai_antileak.json)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json`）
-- **Shadowrocket（小火箭）**：[rules/shadowrocket_ai_antileak.conf](rules/shadowrocket_ai_antileak.conf)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf`）
-- **Clash / Mihomo / FlClash / Clash Party**：[rules/mihomo_ai_antileak.yaml](rules/mihomo_ai_antileak.yaml)（直链：`https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml`）
-- **不会导入？** 直接照着 [四端防傻图文教程](docs/CLIENT_GUIDE.md) 或 [30 秒四端极速上手指南](https://cateacc.github.io/start.html) 点红框操作即可。
+| 客户端 / 用途 | 文件 | Raw 直链 |
+| :--- | :--- | :--- |
+| **v2rayN / v2rayNG** | [v2rayn_ai_antileak.json](rules/v2rayn_ai_antileak.json) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_antileak.json` |
+| **Shadowrocket（小火箭完整防漏配置）** | [shadowrocket_ai_antileak.conf](rules/shadowrocket_ai_antileak.conf) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/shadowrocket_ai_antileak.conf` |
+| **Mihomo / FlClash / Clash Party** | [mihomo_ai_antileak.yaml](rules/mihomo_ai_antileak.yaml) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_antileak.yaml` |
+| **AI + Persona KYC 独立规则集（小火箭/Surge）** | [ai-antileak.list](rules/ai-antileak.list) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/ai-antileak.list` |
+| **WebRTC STUN 拦截规则集（小火箭/Surge）** | [webrtc-guard.list](rules/webrtc-guard.list) | `https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/webrtc-guard.list` |
+
+- **不会导入？** 直接照着 [四端防傻图文教程](docs/CLIENT_GUIDE.md) 或 [30 秒四端极速上手指南](https://cateacc.github.io/start.html) 点红框操作即可（iPhone 小火箭用户建议顺手关闭 Wi-Fi 详情里的「限制 IP 地址跟踪」）。
 
 # 核心特点
 
