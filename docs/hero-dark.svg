@@ -15,22 +15,21 @@
   <rect width="1200" height="340" rx="22" fill="#050507"/>
   <rect width="1200" height="340" rx="22" fill="url(#g)"/>
   <rect width="1200" height="340" rx="22" fill="url(#rg)"/>
-  <rect x="0.5" y="0.5" width="1199" height="339" rx="22" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="1199" height="339" rx="22" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
 
-  <rect x="64" y="42" width="380" height="30" rx="15" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
-  <circle cx="82" cy="57" r="3.5" fill="#4ade80"/>
-  <text x="96" y="61.5" fill="#e4e4e7" font-size="12.5" font-weight="500" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">v1.2.0  |  Zero DNS / WebRTC / IPv6 Leak  |  4-Client Rules</text>
+  <rect x="64" y="40" width="516" height="32" rx="16" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+  <circle cx="84" cy="56" r="4" fill="#4ade80"/>
+  <text x="99" y="60.5" fill="#f4f4f5" font-size="12.5" font-weight="500" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">v1.2.0  |  Zero DNS / WebRTC / IPv6 Leak  |  4-Client Rules</text>
 
   <text x="64" y="142" fill="url(#tg)" font-size="52" font-weight="800" letter-spacing="-1.2" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">vps-ip-check</text>
-  <text x="64" y="188" fill="#a1a1aa" font-size="19" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">住宅家宽 6 库验真 · 本机防漏体检 · 四端 AI 防封分流规则总库</text>
-  
-    <rect x="64" y="236" width="340" height="68" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-    <text x="84" y="264" fill="#f4f4f5" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">6 库家宽交叉验真</text>
-    <text x="84" y="287" fill="#a1a1aa" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">ASN / ISP / PTR / AI 解锁只读实测</text>
-    <rect x="430" y="236" width="340" height="68" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-    <text x="450" y="264" fill="#f4f4f5" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">四端 AI 防封规则总库</text>
-    <text x="450" y="287" fill="#a1a1aa" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">v2rayN / 小火箭 / Mihomo + KYC 白名单</text>
-    <rect x="796" y="236" width="340" height="68" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
-    <text x="816" y="264" fill="#f4f4f5" font-size="15" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">AI Agent 一键接入</text>
-    <text x="816" y="287" fill="#a1a1aa" font-size="12.5" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">复制提示词自动配置分流并完成验收</text>
+  <text x="64" y="188" fill="#d4d4d8" font-size="19" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">住宅家宽 6 库验真 · 本机防漏体检 · 四端 AI 防封分流规则总库</text>
+  <rect x="64" y="232" width="340" height="72" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>
+  <text x="84" y="261" fill="#f4f4f5" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">6 库家宽交叉验真</text>
+  <text x="84" y="287" fill="#d4d4d8" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">ASN / ISP / PTR / AI 平台直达只读实测</text>
+  <rect x="430" y="232" width="340" height="72" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>
+  <text x="450" y="261" fill="#f4f4f5" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">四端 AI 防封规则总库</text>
+  <text x="450" y="287" fill="#d4d4d8" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">v2rayN / 小火箭 / Mihomo + KYC 白名单</text>
+  <rect x="796" y="232" width="340" height="72" rx="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.13)" stroke-width="1"/>
+  <text x="816" y="261" fill="#f4f4f5" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">AI Agent 一键接入</text>
+  <text x="816" y="287" fill="#d4d4d8" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">复制提示词自动备份配置并完成验收</text>
 </svg>
