@@ -1,9 +1,3 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/hero-light.svg">
-  <img alt="vps-ip-check — 住宅家宽 6 库检测与 AI 防封分流规则" src="docs/hero-dark.svg" width="100%">
-</picture>
-
 [![Release](https://img.shields.io/github/v/release/CatEacc/vps-ip-check?style=flat-square&label=Release)](https://github.com/CatEacc/vps-ip-check/releases)
 [![License](https://img.shields.io/github/license/CatEacc/vps-ip-check?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-555?style=flat-square)](#纯新手-3-步自检不用懂技术)
