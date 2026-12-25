@@ -222,7 +222,10 @@
       "domain:stripe.com",
       "domain:stripe.network",
       "geosite:openai",
-      "geosite:anthropic"
+      "geosite:anthropic",
+      "domain:fpcdn.io",
+      "domain:fptls.com",
+      "domain:fpjs.io"
     ],
     "enabled": true,
     "locked": false

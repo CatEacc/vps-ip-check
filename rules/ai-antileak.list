@@ -1,0 +1,42 @@
+# CatEacc AI 平台与防封/KYC/支付高优白名单规则集 (Shadowrocket / Surge 通用)
+# 仓库: https://github.com/CatEacc/vps-clash-runbook
+# 用途: 强制锁死到海外固定出口，并排在任何去广告拦截规则之前，防止误杀遥测与 Persona KYC 探针
+
+# --- Anthropic / Claude ---
+DOMAIN-SUFFIX,anthropic.com
+DOMAIN-SUFFIX,claude.ai
+DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,claudeusercontent.com
+DOMAIN-SUFFIX,statsigapi.net
+DOMAIN-SUFFIX,statsig.com
+DOMAIN-SUFFIX,datadoghq.com
+DOMAIN-SUFFIX,sentry.io
+
+# --- OpenAI / ChatGPT ---
+DOMAIN-SUFFIX,openai.com
+DOMAIN-SUFFIX,chatgpt.com
+DOMAIN-SUFFIX,oaistatic.com
+DOMAIN-SUFFIX,oaiusercontent.com
+DOMAIN-SUFFIX,auth0.com
+DOMAIN-SUFFIX,identrust.com
+
+# --- Google Gemini / AI Studio ---
+DOMAIN,gemini.google.com
+DOMAIN,aistudio.google.com
+DOMAIN,generativelanguage.googleapis.com
+DOMAIN,aisandbox-pa.googleapis.com
+DOMAIN-SUFFIX,deepmind.google
+DOMAIN-SUFFIX,antigravity.google
+
+# --- 风控验证 / 支付 / Persona KYC 反欺诈探针 (严禁被去广告规则 REJECT) ---
+DOMAIN-SUFFIX,challenges.cloudflare.com
+DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,arkoselabs.com
+DOMAIN-SUFFIX,recaptcha.net
+DOMAIN-SUFFIX,stripe.com
+DOMAIN-SUFFIX,stripe.network
+DOMAIN-SUFFIX,siftscience.com
+DOMAIN-SUFFIX,withpersona.com
+DOMAIN-SUFFIX,fpcdn.io
+DOMAIN-SUFFIX,fptls.com
+DOMAIN-SUFFIX,fpjs.io

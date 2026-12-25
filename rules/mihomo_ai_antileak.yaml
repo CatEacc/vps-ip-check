@@ -43,6 +43,9 @@ rules:
   - DOMAIN-SUFFIX,intercomassets.com,PROXY
   - DOMAIN-SUFFIX,intercom-messenger.com,PROXY
   - DOMAIN-SUFFIX,withpersona.com,PROXY
+  - DOMAIN-SUFFIX,fpcdn.io,PROXY
+  - DOMAIN-SUFFIX,fptls.com,PROXY
+  - DOMAIN-SUFFIX,fpjs.io,PROXY
   - DOMAIN-SUFFIX,yoti.com,PROXY
   - DOMAIN-SUFFIX,oaistatsig.com,PROXY
   - DOMAIN-SUFFIX,openai.com,PROXY

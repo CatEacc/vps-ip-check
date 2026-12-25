@@ -1,0 +1,18 @@
+# CatEacc WebRTC / STUN 防泄露拦截规则 (Shadowrocket / Surge 通用)
+# 仓库: https://github.com/CatEacc/vps-clash-runbook
+# 用途: 拦截常见公共 STUN 探测端点，避免 WebRTC 旁路暴露真实本地公网 IP
+
+DOMAIN,stun.l.google.com
+DOMAIN,stun1.l.google.com
+DOMAIN,stun2.l.google.com
+DOMAIN,stun3.l.google.com
+DOMAIN,stun4.l.google.com
+DOMAIN,stun.cloudflare.com
+DOMAIN,global.stun.twilio.com
+DOMAIN,stun.stunprotocol.org
+DOMAIN,stun.voip.blackberry.com
+DOMAIN,stun.miwifi.com
+DOMAIN,stun.qq.com
+DOMAIN,stun.nextcloud.com
+DOMAIN,stun.sipgate.net
+DOMAIN-KEYWORD,stun.
