@@ -17,19 +17,19 @@
   <rect width="1200" height="340" rx="22" fill="url(#rg)"/>
   <rect x="0.5" y="0.5" width="1199" height="339" rx="22" fill="none" stroke="rgba(9,9,11,0.11)" stroke-width="1"/>
 
-  <rect x="64" y="40" width="516" height="32" rx="16" fill="rgba(9,9,11,0.045)" stroke="rgba(9,9,11,0.13)" stroke-width="1"/>
+  <rect x="64" y="40" width="510" height="32" rx="16" fill="rgba(9,9,11,0.045)" stroke="rgba(9,9,11,0.13)" stroke-width="1"/>
   <circle cx="84" cy="56" r="4" fill="#16a34a"/>
-  <text x="99" y="60.5" fill="#18181b" font-size="12.5" font-weight="500" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">v1.2.0  |  Zero DNS / WebRTC / IPv6 Leak  |  4-Client Rules</text>
+  <text x="99" y="60.5" fill="#18181b" font-size="12.5" font-weight="500" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">v1.2.0  |  IP Purity &amp; Anti-Leak Check  |  3-Client Rules</text>
 
   <text x="64" y="142" fill="url(#tg)" font-size="52" font-weight="800" letter-spacing="-1.2" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">vps-ip-check</text>
-  <text x="64" y="188" fill="#3f3f46" font-size="19" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">住宅家宽 6 库验真 · 本机防漏体检 · 四端 AI 防封分流规则总库</text>
+  <text x="64" y="188" fill="#3f3f46" font-size="19" font-weight="400" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">住宅家宽 6 库真实性检测 · 本机 IPv6/DNS 防泄露体检 · AI 防封分流规则</text>
   <rect x="64" y="232" width="340" height="72" rx="14" fill="#f4f4f5" stroke="rgba(9,9,11,0.11)" stroke-width="1"/>
-  <text x="84" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">6 库家宽交叉验真</text>
-  <text x="84" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">ASN / ISP / PTR / AI 平台直达只读实测</text>
+  <text x="84" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">6 库真假家宽检测</text>
+  <text x="84" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">查原始 ASN / ISP / PTR / AI 平台连通性</text>
   <rect x="430" y="232" width="340" height="72" rx="14" fill="#f4f4f5" stroke="rgba(9,9,11,0.11)" stroke-width="1"/>
-  <text x="450" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">四端 AI 防封规则总库</text>
-  <text x="450" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">v2rayN / 小火箭 / Mihomo + KYC 白名单</text>
+  <text x="450" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">三大客户端防封规则</text>
+  <text x="450" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">v2rayN / 小火箭 / Clash 一键复制导入</text>
   <rect x="796" y="232" width="340" height="72" rx="14" fill="#f4f4f5" stroke="rgba(9,9,11,0.11)" stroke-width="1"/>
-  <text x="816" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">AI Agent 一键接入</text>
-  <text x="816" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">复制提示词自动备份配置并完成验收</text>
+  <text x="816" y="261" fill="#09090b" font-size="15.5" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">AI Agent 自动配置</text>
+  <text x="816" y="287" fill="#3f3f46" font-size="13" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">复制提示词自动备份、接入规则并验收</text>
 </svg>
