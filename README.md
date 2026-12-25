@@ -8,22 +8,6 @@
 
 （需要 Chrome 独立隔离沙箱和 Docker 物理断网锁，请移步升级版仓库：[`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)）
 
-<details>
-<summary><strong>懒人入口：复制提示词发给 AI Agent（Codex / Antigravity / Claude Code），一键帮你备份、导入规则并验收</strong></summary>
-
-```text
-请读取 https://github.com/CatEacc/vps-ip-check 的规则目录（rules/），
-帮我把本机代理客户端（Mihomo / FlClash / v2rayN / Shadowrocket）接入 AI 防封规则：
-1. 先完整备份现有代理配置，保留原有节点订阅不变；
-2. 写入 AI 防封规则（强制代理 OpenAI / Anthropic / Gemini / 遥测 / Stripe /
-   Persona KYC 探针 fpcdn.io、fptls.com、fpjs.io、withpersona.com，
-   拦截 UDP 443 QUIC 与 WebRTC STUN，关闭 IPv6）；
-3. 重载客户端后，跑一遍 IP 出口、DNS 归属、IPv6 与时区一致性检测，
-   输出验收结果和备份恢复路径。
-```
-
-</details>
-
 # 纯新手 3 步自检（不用懂技术）
 
 ### 第 1 步：复制对应系统的一条命令，粘进终端回车
@@ -40,7 +24,14 @@ irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
 bash <(curl -fsSL https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.sh)
 ```
 
-**不想跑脚本？零安装 AI 一键查 IP（复制发给 ChatGPT / Claude / Gemini / 任意联网 AI，详见 [AUDIT.md](AUDIT.md)）：**
+如果你用 `Claude Code` / `Codex` / `Antigravity`，也可以直接装 Skill 让 AI 代跑：
+
+```bash
+npx skills add CatEacc/vps-ip-check
+```
+
+<details>
+<summary>不想跑脚本？复制提示词发给任意联网 AI（ChatGPT / Claude / Gemini）直接查 IP（详见 AUDIT.md）</summary>
 
 ```text
 待检测 IP：<替换为你的出口 IP>
@@ -53,6 +44,8 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 所有结论必须附带可点击复查的原始查询链接；
 查不到的字段明确写“未查到”，严禁编造或引用国内野鸡纯净度网站打分。
 ```
+
+</details>
 
 > 还没买 VPS？自建机房推荐（含 AFF 官网同价）：[搬瓦工 BandwagonHost（优惠码 BWHCGLUKKB 立减 6.77%）](https://bandwagonhost.com/aff.php?aff=86554) · [DMIT 美西 / 亚太三网优化](https://www.dmit.io/aff.php?aff=27495)
 >
@@ -87,6 +80,22 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/mihomo_ai_anti
 ```
 
 - **不会导入？** 直接照着 [四端图文教程](docs/CLIENT_GUIDE.md) 或 [30 秒上手指南](https://cateacc.github.io/start.html) 点红框操作即可（iPhone 小火箭用户建议顺手关闭 Wi-Fi 详情里的「限制 IP 地址跟踪」）。
+
+<details>
+<summary>懒得手动导入？复制提示词发给 AI Agent（Claude Code / Codex / Antigravity），自动备份并导入</summary>
+
+```text
+请读取 https://github.com/CatEacc/vps-ip-check 的规则目录（rules/），
+帮我把本机代理客户端（Mihomo / FlClash / v2rayN / Shadowrocket）接入 AI 防封规则：
+1. 先完整备份现有代理配置，保留原有节点订阅不变；
+2. 写入对应客户端的 AI 防封规则（强制代理 OpenAI / Anthropic / Gemini / 遥测 / Stripe /
+   Persona KYC 探针 fpcdn.io、fptls.com、fpjs.io、withpersona.com，
+   拦截 UDP 443 QUIC 与 WebRTC STUN，关闭 IPv6）；
+3. 重载客户端后，跑一遍 IP 出口、DNS 归属、IPv6 与时区一致性检测，
+   输出验收结果和备份恢复路径。
+```
+
+</details>
 
 <details>
 <summary>进阶用户：仅需单独引用 AI / WebRTC 规则集（Surge / 自定义小火箭配置）</summary>
