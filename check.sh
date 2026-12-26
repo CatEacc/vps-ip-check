@@ -136,9 +136,11 @@ have_cmd() { command -v "$1" >/dev/null 2>&1; }
 curl_base() {
   local extra=()
   if [ -n "$PROXY_ARG" ]; then
-    extra+=(--proxy "$PROXY_ARG")
+    extra+=(--noproxy "" --proxy "$PROXY_ARG")
+    NO_PROXY="" no_proxy="" curl -q -sS --max-time 10 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "${extra[@]}" "$@"
+  else
+    curl -sS --max-time 10 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "$@"
   fi
-  curl -sS --max-time 10 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "${extra[@]}" "$@"
 }
 
 # ==============================================================================
