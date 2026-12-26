@@ -82,7 +82,9 @@ if (-not $reuseEnv) {
     if ($mode -eq "1") {
         $vUri = (Read-Host "请粘贴 vless:// 节点链接并回车").Trim()
         if (-not $vUri.StartsWith("vless://")) {
-            Write-Host "[提示] 未检测到 vless:// 前缀，请确认粘贴完整链接。" -ForegroundColor Yellow
+            Write-Host "[错误] 模式 [1] 仅支持单条 vless:// 节点链接（不能为空或订阅链接）。" -ForegroundColor Red
+            Read-Host "按回车键退出"
+            exit 1
         }
     } else {
         $pInput = (Read-Host "请输入本机代理混合端口 (v2rayN 默认 10808 / Clash 默认 7890，回车默认 10808)").Trim()

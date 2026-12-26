@@ -22,6 +22,10 @@ V_URI=""
 P_PORT="10808"
 if [[ "$MODE" == "1" ]]; then
     read -rp "请粘贴 vless:// 节点链接: " V_URI
+    if [[ "$V_URI" != vless://* ]]; then
+        echo "[ERROR] 模式 [1] 仅支持单条 vless:// 节点链接（不能为空或订阅链接）。"
+        exit 1
+    fi
 else
     read -rp "请输入本机代理混合端口 (回车默认 10808): " P_PORT
     P_PORT="${P_PORT:-10808}"

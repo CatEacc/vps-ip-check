@@ -1,5 +1,5 @@
 # CatEacc WebRTC / STUN 防泄露拦截规则 (Shadowrocket / Surge 通用)
-# 仓库: https://github.com/CatEacc/vps-clash-runbook
+# 仓库: https://github.com/CatEacc/vps-ip-check
 # 用途: 拦截常见公共 STUN 探测端点，避免 WebRTC 旁路暴露真实本地公网 IP
 
 DOMAIN,stun.l.google.com

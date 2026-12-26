@@ -114,8 +114,18 @@ while [ $# -gt 0 ]; do
     --reset-auth) RESET_AUTH=1; shift ;;
     --gen)        MODE="gen"; shift ;;
     --all)        MODE="all"; shift ;;
-    --proxy)      PROXY_ARG="${2:-}"; shift 2 ;;
-    --out)        GEN_OUT_DIR="${2:-$GEN_OUT_DIR}"; shift 2 ;;
+    --proxy)
+      if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
+        echo "错误: --proxy 缺少参数，例如 --proxy socks5h://127.0.0.1:10808" >&2
+        usage; exit 1
+      fi
+      PROXY_ARG="$2"; shift 2 ;;
+    --out)
+      if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
+        echo "错误: --out 缺少输出目录参数" >&2
+        usage; exit 1
+      fi
+      GEN_OUT_DIR="$2"; shift 2 ;;
     -h|--help)    usage; exit 0 ;;
     *) echo "未知参数: $1"; usage; exit 1 ;;
   esac
@@ -363,8 +373,12 @@ run_relay_audit() {
 import sys, json
 
 path = sys.argv[1]
-with open(path, encoding="utf-8") as f:
-    cfg = json.load(f)
+try:
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+    print(f"  [异常] Xray 配置无法读取或 JSON 解析失败 ({path}): {e}")
+    sys.exit(0)
 
 inbounds = cfg.get("inbounds", [])
 outbounds = cfg.get("outbounds", [])
@@ -373,7 +387,11 @@ rules = routing.get("rules", [])
 ds = routing.get("domainStrategy", "")
 
 ob_tags = [o.get("tag") for o in outbounds]
-non_base_obs = [o for o in outbounds if o.get("tag") not in ("direct", "blocked", "api", "direct-loopback")]
+blackhole_tags = {o.get("tag") for o in outbounds if o.get("protocol") == "blackhole"} | {"blocked", "block", "blackhole"}
+non_base_obs = [
+    o for o in outbounds
+    if o.get("tag") not in ("direct", "api", "direct-loopback") and o.get("tag") not in blackhole_tags and o.get("protocol") not in ("freedom", "blackhole")
+]
 proxy_inbs = [i for i in inbounds if i.get("tag") != "api" and i.get("protocol") != "dokodemo-door"]
 
 print(f"  [信息] 入站列表  : {[(i.get('tag'), i.get('port'), i.get('protocol')) for i in proxy_inbs]}")
@@ -393,7 +411,7 @@ elif ds == "IPIfNonMatch":
 else:
     print(f"  [注意] routing.domainStrategy 为 '{ds or '未设置'}'（建议设为 IPOnDemand）。")
 
-has_p25 = any(r.get("outboundTag") == "blocked" and "25" in str(r.get("port", "")).split(",") for r in rules)
+has_p25 = any(r.get("outboundTag") in blackhole_tags and "25" in str(r.get("port", "")).split(",") for r in rules)
 print("  [通过] 路由层已封禁出站 TCP 25 (SMTP)。" if has_p25 else "  [注意] 路由层未封禁出站 25 端口。")
 
 has_google_direct = any(
@@ -421,7 +439,7 @@ if non_base_obs:
         else:
             print(f"  [通过] 入站 '{t}' 已绑定落地出站。")
     has_udp443_block = any(
-        r.get("outboundTag") == "blocked" and "udp" in str(r.get("network", "")).lower() and "443" in str(r.get("port", ""))
+        r.get("outboundTag") in blackhole_tags and "udp" in str(r.get("network", "")).lower() and "443" in str(r.get("port", ""))
         for r in rules
     )
     print("  [通过] 中转路由已拦截 UDP 443 (QUIC)。" if has_udp443_block else "  [注意] 中转路由未拦截 UDP 443 (QUIC)，建议屏蔽以防浏览器/Meta 走 QUIC 绕过或断流。")
@@ -438,8 +456,12 @@ PY
     if have_cmd python3; then
       python3 - /etc/sing-box/config.json <<'PY'
 import sys, json
-with open(sys.argv[1], encoding="utf-8") as f:
-    cfg = json.load(f)
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        cfg = json.load(f)
+except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+    print(f"  [异常] sing-box 配置无法读取或 JSON 解析失败 ({sys.argv[1]}): {e}")
+    sys.exit(0)
 rules = (cfg.get("route") or {}).get("rules") or []
 has_p25 = any(r.get("action") == "reject" and (25 in (r.get("port") or []) if isinstance(r.get("port"), list) else r.get("port") == 25) for r in rules)
 print("  [通过] sing-box 已封禁 25 端口。" if has_p25 else "  [注意] sing-box 未封禁 25 端口。")
@@ -744,8 +766,18 @@ rules:
   - DOMAIN-SUFFIX,modelcontextprotocol.net,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,gateway.ai.cloudflare.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,ai.azure.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,hcaptcha.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,arkoselabs.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,recaptcha.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,stripe.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,stripe.network,RESIDENTIAL_PROXY
   - IP-CIDR,24.199.123.28/32,RESIDENTIAL_PROXY,no-resolve
   - IP-CIDR,64.23.132.171/32,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,34.8.0.0/16,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,160.79.104.0/21,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,153.61.208.0/20,RESIDENTIAL_PROXY,no-resolve
+  - IP-CIDR,153.61.224.0/22,RESIDENTIAL_PROXY,no-resolve
 
   # 3. Google / Telegram / X / Meta / TikTok 海外 / 流媒体
   - DOMAIN-SUFFIX,google.com,RESIDENTIAL_PROXY
