@@ -190,13 +190,9 @@ run_ip_audit() {
   hr
 
   local ipinfo_json="" ip2loc_json="" rdap_json="" ipapi_json="" ipapicom_json=""
-  local rdap_proxy=()
-  if [ -n "$PROXY_ARG" ]; then
-    rdap_proxy=(--proxy "$PROXY_ARG")
-  fi
   ipinfo_json=$(curl_base -H "Accept: application/json" "https://ipinfo.io/${ipv4}/json" 2>/dev/null || true)
   ip2loc_json=$(curl_base -H "Accept: application/json" "https://api.ip2location.io/?ip=${ipv4}" 2>/dev/null || true)
-  rdap_json=$(curl -sSL --max-time 10 -A "CatEacc-IP-Check/1.1" -H "Accept: application/rdap+json, application/json" ${rdap_proxy[@]:+"${rdap_proxy[@]}"} "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
+  rdap_json=$(curl_base -L -H "Accept: application/rdap+json, application/json" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
   ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
 
@@ -295,10 +291,13 @@ PY
 
   probe_endpoint() {
     local label="$1" url="$2" allow_curl_cf="${3:-0}"
-    local hdr_file body_file code cf_mit
+    local hdr_file body_file code cf_mit rc=0
     hdr_file=$(mktemp)
     body_file=$(mktemp)
-    code=$(curl_base -D "$hdr_file" -o "$body_file" -w "%{http_code}" "$url" 2>/dev/null || echo "000")
+    code=$(curl_base -D "$hdr_file" -o "$body_file" -w "%{http_code}" "$url" 2>/dev/null) || rc=$?
+    if [ "$rc" -ne 0 ] || [ -z "$code" ] || [ "$code" = "000" ]; then
+      code="000"
+    fi
     cf_mit=$(grep -i '^cf-mitigated:' "$hdr_file" 2>/dev/null | tr -d '\r' | awk '{print $2}' || true)
     if [ "$code" = "000" ]; then
       fail "${label}: 连接超时或失败"
@@ -323,9 +322,12 @@ PY
   probe_endpoint "OpenAI 网页  " "https://chatgpt.com/" 1
   probe_endpoint "Meta / FB    " "https://www.facebook.com/" 0
 
-  local g_code="" g_loc="" g_hdr
+  local g_code="" g_loc="" g_hdr g_rc=0
   g_hdr=$(mktemp)
-  g_code=$(curl_base -D "$g_hdr" -o /dev/null -w "%{http_code}" "https://www.google.com/search?q=test" 2>/dev/null || echo "000")
+  g_code=$(curl_base -D "$g_hdr" -o /dev/null -w "%{http_code}" "https://www.google.com/search?q=test" 2>/dev/null) || g_rc=$?
+  if [ "$g_rc" -ne 0 ] || [ -z "$g_code" ] || [ "$g_code" = "000" ]; then
+    g_code="000"
+  fi
   g_loc=$(grep -i '^location:' "$g_hdr" 2>/dev/null | head -n 1 | tr -d '\r' || true)
   rm -f "$g_hdr"
   if [ "$g_code" = "429" ] || printf "%s" "$g_loc" | grep -qi "sorry/index"; then
@@ -512,10 +514,11 @@ if os.path.exists(path):
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-    except Exception:
-        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        shutil.copy2(path, f"{path}.bak.{ts}")
-        data = {}
+        if not isinstance(data, dict):
+            raise ValueError("settings.json 根节点不是 JSON 对象")
+    except Exception as e:
+        print(f"  [失败] 现有配置文件解析失败，已保留原文件未覆盖 ({path}): {e}")
+        sys.exit(1)
 
 env = data.setdefault("env", {})
 changed = False
@@ -1100,8 +1103,17 @@ EOF
       "domain:modelcontextprotocol.net",
       "domain:gateway.ai.cloudflare.com",
       "domain:ai.azure.com",
+      "domain:challenges.cloudflare.com",
+      "domain:hcaptcha.com",
+      "domain:arkoselabs.com",
+      "domain:recaptcha.net",
+      "domain:stripe.com",
+      "domain:stripe.network",
       "geosite:openai",
-      "geosite:anthropic"
+      "geosite:anthropic",
+      "domain:fpcdn.io",
+      "domain:fptls.com",
+      "domain:fpjs.io"
     ],
     "enabled": true,
     "locked": false
@@ -1111,7 +1123,11 @@ EOF
     "outboundTag": "proxy",
     "ip": [
       "24.199.123.28/32",
-      "64.23.132.171/32"
+      "64.23.132.171/32",
+      "34.8.0.0/16",
+      "160.79.104.0/21",
+      "153.61.208.0/20",
+      "153.61.224.0/22"
     ],
     "enabled": true,
     "locked": false
@@ -1486,8 +1502,18 @@ DOMAIN-SUFFIX,modelcontextprotocol.com,PROXY
 DOMAIN-SUFFIX,modelcontextprotocol.net,PROXY
 DOMAIN-SUFFIX,gateway.ai.cloudflare.com,PROXY
 DOMAIN-SUFFIX,ai.azure.com,PROXY
+DOMAIN-SUFFIX,challenges.cloudflare.com,PROXY
+DOMAIN-SUFFIX,hcaptcha.com,PROXY
+DOMAIN-SUFFIX,arkoselabs.com,PROXY
+DOMAIN-SUFFIX,recaptcha.net,PROXY
+DOMAIN-SUFFIX,stripe.com,PROXY
+DOMAIN-SUFFIX,stripe.network,PROXY
 IP-CIDR,24.199.123.28/32,PROXY,no-resolve
 IP-CIDR,64.23.132.171/32,PROXY,no-resolve
+IP-CIDR,34.8.0.0/16,PROXY,no-resolve
+IP-CIDR,160.79.104.0/21,PROXY,no-resolve
+IP-CIDR,153.61.208.0/20,PROXY,no-resolve
+IP-CIDR,153.61.224.0/22,PROXY,no-resolve
 
 # 4. Google
 DOMAIN-SUFFIX,google.com,PROXY

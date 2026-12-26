@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   CatEacc vps-ip-check (Windows PowerShell)
 .DESCRIPTION
@@ -84,16 +84,30 @@ function Write-Hr() {
   Write-Host "  $e[38;2;255;159;28m──────────────────────────────────────────────────────────$e[0m"
 }
 
+function Invoke-CurlSafe([string[]]$CurlArgs) {
+  if ($Proxy) {
+    $hadUpper = Test-Path Env:NO_PROXY
+    $hadLower = Test-Path Env:no_proxy
+    $origUpper = $env:NO_PROXY
+    $origLower = $env:no_proxy
+    try {
+      Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
+      $fullArgs = @("-q") + $CurlArgs + @("--proxy", $Proxy)
+      return (& curl.exe @fullArgs 2>$null)
+    } finally {
+      if ($hadUpper) { $env:NO_PROXY = $origUpper } else { Remove-Item Env:NO_PROXY -ErrorAction SilentlyContinue }
+      if ($hadLower) { $env:no_proxy = $origLower } else { Remove-Item Env:no_proxy -ErrorAction SilentlyContinue }
+    }
+  }
+  return (& curl.exe @CurlArgs 2>$null)
+}
+
 function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
-  $args = @("-q", "-sS", "--max-time", "10", "-A", $ua)
+  $args = @("-sS", "--max-time", "10", "-A", $ua)
   if ($UseV4) { $args += "-4" }
   if ($UseV6) { $args += "-6" }
-  if ($Proxy) {
-    Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
-    $args += @("--proxy", $Proxy)
-  }
   $args += $url
-  return (& curl.exe @args 2>$null) -join "`n"
+  return (Invoke-CurlSafe $args) -join "`n"
 }
 
 Show-CatEaccBanner
@@ -272,10 +286,8 @@ if ($cfLoc) {
 function Probe-Url($label, $url, [bool]$AllowCurlCf = $false) {
   $tmpH = [System.IO.Path]::GetTempFileName()
   $tmpB = [System.IO.Path]::GetTempFileName()
-  $args = @("-sS", "--max-time", "10", "-A", $ua, "-D", $tmpH, "-o", $tmpB, "-w", "%{http_code}")
-  if ($Proxy) { $args += @("--proxy", $Proxy) }
-  $args += $url
-  $code = (& curl.exe @args 2>$null)
+  $args = @("-sS", "--max-time", "10", "-A", $ua, "-D", $tmpH, "-o", $tmpB, "-w", "%{http_code}", $url)
+  $code = (Invoke-CurlSafe $args) -join ""
   $hdr = Get-Content -Raw $tmpH -ErrorAction SilentlyContinue
   $body = Get-Content -Raw $tmpB -ErrorAction SilentlyContinue
   Remove-Item $tmpH, $tmpB -Force -ErrorAction SilentlyContinue
@@ -304,14 +316,16 @@ Probe-Url "OpenAI 网页  " "https://chatgpt.com/" $true
 Probe-Url "Meta / FB    " "https://www.facebook.com/" $false
 
 $gH = [System.IO.Path]::GetTempFileName()
-$gArgs = @("-sS", "--max-time", "10", "-A", $ua, "-D", $gH, "-o", "NUL", "-w", "%{http_code}")
-if ($Proxy) { $gArgs += @("--proxy", $Proxy) }
-$gArgs += "https://www.google.com/search?q=test"
-$gCode = (& curl.exe @gArgs 2>$null)
+$gArgs = @("-sS", "--max-time", "10", "-A", $ua, "-D", $gH, "-o", "NUL", "-w", "%{http_code}", "https://www.google.com/search?q=test")
+$gCode = (Invoke-CurlSafe $gArgs) -join ""
 $gHdr = Get-Content -Raw $gH -ErrorAction SilentlyContinue
 Remove-Item $gH -Force -ErrorAction SilentlyContinue
 $gLoc = ($gHdr -split "`n" | Where-Object { $_ -match '^location:' } | Select-Object -First 1)
-if ($gCode -eq "429" -or ($gLoc -match 'sorry/index')) {
+if (-not $gCode -or $gCode -eq "000") {
+  $sumBlockedPlatforms += "Google连接失败"
+  Write-Fail "Google 搜索  :" "连接超时或失败"
+} elseif ($gCode -eq "429" -or ($gLoc -match 'sorry/index')) {
+  $sumBlockedPlatforms += "Google验证码/429"
   Write-Warn "Google 搜索  :" "触发验证码 / 429 （高复用共享出口）"
 } elseif ($gLoc -match 'google\.cn|google\.com\.hk') {
   $sumBlockedPlatforms += "Google定位漂移"
@@ -319,6 +333,7 @@ if ($gCode -eq "429" -or ($gLoc -match 'sorry/index')) {
 } elseif ($gCode -in @("200", "302")) {
   Write-Pass "Google 搜索  :" "HTTP $gCode （无验证码、无定位漂移）"
 } else {
+  $sumBlockedPlatforms += "Google(HTTP $gCode)"
   Write-Warn "Google 搜索  :" "HTTP $gCode"
 }
 
@@ -392,25 +407,29 @@ function Write-Utf8NoBom($path, $text) {
 if ($Clean) {
   New-Item -ItemType Directory -Force -Path $claudeDir | Out-Null
   $cfg = [PSCustomObject]@{}
+  $settingsParseOk = $true
   if (Test-Path $settingsPath) {
     try {
       $rawJson = (Get-Content -Raw -Encoding UTF8 $settingsPath).TrimStart([char]0xFEFF)
       if ($rawJson) { $cfg = $rawJson | ConvertFrom-Json }
     } catch {
-      $cfg = [PSCustomObject]@{}
+      $settingsParseOk = $false
+      Write-Fail "遥测开关状态 :" "现有 $settingsPath JSON 解析失败，已保留原文件未覆盖: $($_.Exception.Message)"
     }
-    if (-not $cfg) { $cfg = [PSCustomObject]@{} }
+    if ($settingsParseOk -and -not $cfg) { $cfg = [PSCustomObject]@{} }
   }
-  if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not $cfg.env) {
-    $cfg | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{}) -Force
+  if ($settingsParseOk) {
+    if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not $cfg.env) {
+      $cfg | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{}) -Force
+    }
+    foreach ($k in @("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING")) {
+      $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
+    }
+    Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 10) + "`n")
+    $sumTelemetryLocked = $true
+    Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
+    Write-Info "副作用提醒   :" "已同步关闭 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）"
   }
-  foreach ($k in @("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING")) {
-    $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
-  }
-  Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 10) + "`n")
-  $sumTelemetryLocked = $true
-  Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
-  Write-Info "副作用提醒   :" "已同步关闭 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）"
 
   if ($ResetAuth) {
     $running = Get-Process -Name "Claude" -ErrorAction SilentlyContinue

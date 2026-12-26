@@ -21,7 +21,7 @@ jobs:
             echo "CRLF detected in check.sh"
             exit 1
           fi
-          python3 -c "b=open('check.ps1','rb').read(3); assert b != b'\xef\xbb\xbf', 'UTF-8 BOM detected in check.ps1'"
+          python3 -c "b=open('check.ps1','rb').read(3); assert b == b'\xef\xbb\xbf', 'UTF-8 BOM required in check.ps1 for Windows PowerShell 5.1'"
 
       - name: Dry-run generator & JSON validation
         run: |
