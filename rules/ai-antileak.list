@@ -1,5 +1,5 @@
 # CatEacc AI 平台与防封/KYC/支付高优白名单规则集 (Shadowrocket / Surge 通用)
-# 仓库: https://github.com/CatEacc/vps-clash-runbook
+# 仓库: https://github.com/CatEacc/vps-ip-check
 # 用途: 强制锁死到海外固定出口，并排在任何去广告拦截规则之前，防止误杀遥测与 Persona KYC 探针
 
 # --- Anthropic / Claude ---

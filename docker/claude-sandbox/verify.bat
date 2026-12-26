@@ -89,10 +89,20 @@ if ($cnProbe) {
 }
 Write-Host ""
 
+$uiPort = "3000"
+$envFile = Join-Path (Split-Path -Parent $env:BAT_FILE) ".env"
+if (Test-Path $envFile) {
+    $pLine = Get-Content -LiteralPath $envFile -Encoding UTF8 | Where-Object { $_ -match '^SANDBOX_UI_PORT=' } | Select-Object -First 1
+    if ($pLine) {
+        $pVal = ($pLine -replace '^SANDBOX_UI_PORT=', '').Trim().Trim("'").Trim('"')
+        if ($pVal -match '^\d+$') { $uiPort = $pVal }
+    }
+}
+
 Write-Host "  === 综合验收结论 ===" -ForegroundColor Yellow
 Write-Host "  ──────────────────────────────────────────────────────────" -ForegroundColor Green
 if ($allOk) {
-    Write-Host "  [通过] 物理断网锁与零泄露全部生效！打开 http://127.0.0.1:3000 安心使用" -ForegroundColor Green
+    Write-Host "  [通过] 物理断网锁与零泄露全部生效！打开 http://127.0.0.1:$uiPort 安心使用" -ForegroundColor Green
 } else {
     Write-Host "  [失败] 存在未通过项，请先排查上方红色提示再登录高价值账号" -ForegroundColor Red
 }

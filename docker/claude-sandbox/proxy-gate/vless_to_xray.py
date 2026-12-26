@@ -1,5 +1,21 @@
 #!/usr/bin/env python3
-import json, sys, urllib.parse
+import ipaddress, json, socket, sys, urllib.parse
+
+def resolve_ipv4(host: str, port: int) -> str:
+    try:
+        ip_obj = ipaddress.ip_address(host)
+        if ip_obj.version == 6:
+            raise SystemExit(f"[proxy-gate] 沙箱已禁用 IPv6，暂不支持纯 IPv6 节点地址 ({host})，请换用 IPv4 或域名节点。")
+        return host
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+        if infos:
+            return infos[0][4][0]
+    except OSError:
+        pass
+    raise SystemExit(f"[proxy-gate] 无法将节点域名 {host} 解析为 IPv4 地址，已中止启动，请检查节点域名或宿主机 DNS。")
 
 def main():
     uri = sys.argv[1].strip()
@@ -8,19 +24,26 @@ def main():
     u = urllib.parse.urlparse(uri)
     uid = u.username
     host = u.hostname
+    if not uid or not host:
+        raise SystemExit("Invalid vless:// URI: missing UUID or host.")
     port = u.port or 443
     qs = urllib.parse.parse_qs(u.query)
     get = lambda k, d="": (qs.get(k) or [d])[0]
 
+    resolved_ip = resolve_ipv4(host, port)
     net = get("type", "tcp")
     sec = get("security", "none")
     flow = get("flow", "")
     enc = get("encryption", "none")
+    sni_val = get("sni") or get("host") or host
+    alpn_raw = get("alpn", "")
+    alpn_list = [x.strip() for x in alpn_raw.split(",") if x.strip()] if alpn_raw else []
+    allow_insecure = get("allowInsecure", "").lower() in ("1", "true")
 
     stream = {"network": net, "security": sec}
     if sec == "reality":
         stream["realitySettings"] = {
-            "serverName": get("sni", host),
+            "serverName": sni_val,
             "fingerprint": get("fp", "chrome"),
             "publicKey": get("pbk", ""),
             "shortId": get("sid", ""),
@@ -29,15 +52,29 @@ def main():
         if get("pqv"):
             stream["realitySettings"]["mldsa65Verify"] = get("pqv")
     elif sec == "tls":
-        stream["tlsSettings"] = {
-            "serverName": get("sni", host),
+        tls_cfg = {
+            "serverName": sni_val,
             "fingerprint": get("fp", "chrome"),
         }
+        if alpn_list:
+            tls_cfg["alpn"] = alpn_list
+        if allow_insecure:
+            tls_cfg["allowInsecure"] = True
+        stream["tlsSettings"] = tls_cfg
 
     if net == "ws":
-        stream["wsSettings"] = {"path": get("path", "/"), "headers": {"Host": get("host", get("sni", host))}}
+        stream["wsSettings"] = {"path": get("path", "/"), "headers": {"Host": get("host") or sni_val}}
+    elif net == "httpupgrade":
+        stream["httpupgradeSettings"] = {"path": get("path", "/"), "host": get("host") or sni_val}
     elif net == "xhttp":
-        stream["xhttpSettings"] = {"path": get("path", "/"), "host": get("host", get("sni", host)), "mode": get("mode", "auto")}
+        xhttp_cfg = {"path": get("path", "/"), "host": get("host") or sni_val, "mode": get("mode", "auto")}
+        extra_raw = get("extra", "")
+        if extra_raw:
+            try:
+                xhttp_cfg["extra"] = json.loads(extra_raw)
+            except Exception:
+                pass
+        stream["xhttpSettings"] = xhttp_cfg
     elif net == "grpc":
         stream["grpcSettings"] = {"serviceName": get("serviceName", "")}
 
@@ -61,7 +98,7 @@ def main():
             {
                 "tag": "proxy",
                 "protocol": "vless",
-                "settings": {"vnext": [{"address": host, "port": port, "users": [user_obj]}]},
+                "settings": {"vnext": [{"address": resolved_ip, "port": port, "users": [user_obj]}]},
                 "streamSettings": stream,
             },
             {"tag": "block", "protocol": "blackhole", "settings": {}},
@@ -78,7 +115,7 @@ def main():
 
     with open("/tmp/xray.json", "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2)
-    print(f"{host} {port}")
+    print(f"{host} {resolved_ip} {port}")
 
 if __name__ == "__main__":
     main()

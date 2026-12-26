@@ -95,8 +95,14 @@ function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
 
 Show-CatEaccBanner
 
+if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) {
+  Write-Fail "环境检测:" "未找到系统 curl.exe（请确认 Windows 10/11 系统目录在 PATH 中，或手动安装 curl）。"
+  exit 1
+}
+
 # Summary state trackers
 $sumCountry = "未知"
+$sumCountryCode = ""
 $sumOrg = "未知"
 $sumHosting = $null
 $sumProxy = $null
@@ -175,6 +181,7 @@ try {
   $infoArgs += "https://ipinfo.io/$ipv4/json"
   $info = ((& curl.exe @infoArgs 2>$null) -join "`n") | ConvertFrom-Json
   if ($info.ip) {
+    $sumCountryCode = "$($info.country)".Trim().ToUpper()
     $sumCountry = "$($info.country) $($info.city)"
     $sumOrg = "$($info.org)"
     Write-Info "ipinfo.io     :" "$($info.country), $($info.region), $($info.city) | $($info.org) | 时区=$($info.timezone)"
@@ -186,6 +193,7 @@ try {
 try {
   $l = Invoke-WebText "https://api.ip2location.io/?ip=$ipv4" | ConvertFrom-Json
   if ($l.ip) {
+    if (-not $sumCountryCode -and $l.country_code) { $sumCountryCode = "$($l.country_code)".Trim().ToUpper() }
     if ($sumCountry -eq "未知") { $sumCountry = "$($l.country_code) $($l.city_name)" }
     if ($sumOrg -eq "未知") { $sumOrg = "AS$($l.asn) $($l.as)" }
     $pNote = if ($l.is_proxy) { "已标为代理" } else { "未被标为代理" }
@@ -223,6 +231,7 @@ try {
   if ($c.status -eq "success") {
     $sumHosting = $c.hosting
     $sumProxy = $c.proxy
+    if (-not $sumCountryCode -and $c.countryCode) { $sumCountryCode = "$($c.countryCode)".Trim().ToUpper() }
     if ($sumCountry -eq "未知") { $sumCountry = "$($c.countryCode) $($c.city)" }
     if ($sumOrg -eq "未知") { $sumOrg = "$($c.isp)" }
     $hNote = if ($c.hosting) { "机房/托管标签" } else { "非机房段" }
@@ -513,7 +522,7 @@ if ($sumCnMirrors.Count -gt 0) {
 # 7.3 System timezone vs exit IP country check
 $sumTzMismatch = $false
 $localTz = [TimeZoneInfo]::Local.Id
-if ($sumCountry -and ($sumCountry -ne 'CN') -and ($localTz -match 'China|Taipei|Hong Kong|Singapore')) {
+if ($sumCountryCode -and ($sumCountryCode -ne 'CN') -and ($localTz -match 'China|Taipei|Hong Kong|Singapore')) {
   $sumTzMismatch = $true
   Write-Warn "系统时区比对 :" "本机时区为 $localTz，与出口国家 ($sumCountry) 不一致（网页版可用无痕/改时区，重度 Claude Max 推荐 docker/claude-sandbox）"
 } else {
