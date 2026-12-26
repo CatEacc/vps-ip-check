@@ -85,10 +85,13 @@ function Write-Hr() {
 }
 
 function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
-  $args = @("-sS", "--max-time", "10", "-A", $ua)
+  $args = @("-q", "-sS", "--max-time", "10", "-A", $ua)
   if ($UseV4) { $args += "-4" }
   if ($UseV6) { $args += "-6" }
-  if ($Proxy) { $args += @("--proxy", $Proxy) }
+  if ($Proxy) {
+    Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
+    $args += @("--proxy", $Proxy)
+  }
   $args += $url
   return (& curl.exe @args 2>$null) -join "`n"
 }
