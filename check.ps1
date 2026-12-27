@@ -543,9 +543,11 @@ if ($sumCnMirrors.Count -gt 0) {
 # 7.3 System timezone vs exit IP country check
 $sumTzMismatch = $false
 $localTz = [TimeZoneInfo]::Local.Id
-if ($sumCountryCode -and ($sumCountryCode -ne 'CN') -and ($localTz -match 'China|Taipei|Hong Kong|Singapore')) {
+$localUtcOff = [TimeZoneInfo]::Local.GetUtcOffset([DateTime]::UtcNow).TotalHours
+$utc8Regions = @('CN', 'HK', 'MO', 'TW', 'SG', 'MY', 'PH')
+if ($sumCountryCode -and ($sumCountryCode -notin $utc8Regions) -and ($localUtcOff -eq 8)) {
   $sumTzMismatch = $true
-  Write-Warn "系统时区比对 :" "本机时区为 $localTz，与出口国家 ($sumCountry) 不一致（网页版可用无痕/改时区，重度 Claude Max 推荐 docker/claude-sandbox）"
+  Write-Warn "系统时区比对 :" "本机时区为 $localTz (UTC+8)，与出口国家 ($sumCountry) 不一致（网页版可用无痕/改时区，重度 Claude Max 推荐 CatEacc/ZeroLeak）"
 } else {
   Write-Pass "系统时区比对 :" "本机时区 $localTz 与出口 ($sumCountry) 无明显冲突"
 }

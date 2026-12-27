@@ -1,5 +1,7 @@
 # Claude 双容器零泄露隔离沙箱（零基础逐屏保姆教程）
 
+> **推荐优先使用独立维护的新仓库 [CatEacc/ZeroLeak](https://github.com/CatEacc/ZeroLeak)**：本目录为早期精简浏览器版；完整版（含模式 A 免 Docker 桌面工具、模式 B 轻量浏览器、模式 C 全能 Linux 桌面、多开独立卷隔离、策略层禁 QUIC/内置 DNS、一键清空登录卷防连坐）已统一在 [CatEacc/ZeroLeak](https://github.com/CatEacc/ZeroLeak) 持续迭代维护。
+
 这套方案用来解决一个最让人头疼的封号场景：平时挂着代理测什么都是绿的，但只要电脑休眠唤醒、代理软件闪退或切节点抽风 1 秒钟，后台进程就会顺着家里宽带裸奔出去，直接把中国 IP 和 DNS 漏给 Claude。
 
 这里把环境拆成两个轻量容器：
