@@ -158,10 +158,8 @@ function Get-PtrRecord($ip) {
       "https://cloudflare-dns.com/dns-query?name=$rev&type=PTR"
     )) {
       try {
-        $dArgs = @("-sS", "--max-time", "6", "-H", "Accept: application/dns-json")
-        if ($Proxy) { $dArgs += @("--proxy", $Proxy) }
-        $dArgs += $doh
-        $resp = ((& curl.exe @dArgs 2>$null) -join "`n") | ConvertFrom-Json
+        $dArgs = @("-sS", "--max-time", "6", "-H", "Accept: application/dns-json", $doh)
+        $resp = ((Invoke-CurlSafe $dArgs) -join "`n") | ConvertFrom-Json
         if ($resp.Answer) {
           $ans = ($resp.Answer | Where-Object { $_.type -eq 12 } | Select-Object -First 1).data
           if ($ans) { return $ans.TrimEnd('.') }
@@ -193,10 +191,8 @@ Write-Host ""
 Write-Host "  [2/6] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)" -ForegroundColor Yellow
 Write-Hr
 try {
-  $infoArgs = @("-sS", "--max-time", "8", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/json")
-  if ($Proxy) { $infoArgs += @("--proxy", $Proxy) }
-  $infoArgs += "https://ipinfo.io/$ipv4/json"
-  $info = ((& curl.exe @infoArgs 2>$null) -join "`n") | ConvertFrom-Json
+  $infoArgs = @("-sS", "--max-time", "8", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/json", "https://ipinfo.io/$ipv4/json")
+  $info = ((Invoke-CurlSafe $infoArgs) -join "`n") | ConvertFrom-Json
   if ($info.ip) {
     $sumCountryCode = "$($info.country)".Trim().ToUpper()
     $sumCountry = "$($info.country) $($info.city)"
@@ -219,10 +215,8 @@ try {
 } catch { Write-Info "IP2Location   :" "暂不可用或触发限流" }
 
 try {
-  $rdapArgs = @("-sSL", "--max-time", "10", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/rdap+json, application/json")
-  if ($Proxy) { $rdapArgs += @("--proxy", $Proxy) }
-  $rdapArgs += "https://rdap.org/ip/$ipv4"
-  $r = ((& curl.exe @rdapArgs 2>$null) -join "`n") | ConvertFrom-Json
+  $rdapArgs = @("-sSL", "--max-time", "10", "-A", "CatEacc-IP-Check/1.1", "-H", "Accept: application/rdap+json, application/json", "https://rdap.org/ip/$ipv4")
+  $r = ((Invoke-CurlSafe $rdapArgs) -join "`n") | ConvertFrom-Json
   if ($r.handle -or $r.name) {
     $regFn = ""
     if ($r.entities) {
@@ -411,21 +405,26 @@ if ($Clean) {
   if (Test-Path $settingsPath) {
     try {
       $rawJson = (Get-Content -Raw -Encoding UTF8 $settingsPath).TrimStart([char]0xFEFF)
-      if ($rawJson) { $cfg = $rawJson | ConvertFrom-Json }
+      if ($rawJson -and $rawJson.Trim()) {
+        $parsed = $rawJson | ConvertFrom-Json
+        if (-not ($parsed -is [PSCustomObject])) {
+          throw "settings.json 根节点不是 JSON 对象"
+        }
+        $cfg = $parsed
+      }
     } catch {
       $settingsParseOk = $false
       Write-Fail "遥测开关状态 :" "现有 $settingsPath JSON 解析失败，已保留原文件未覆盖: $($_.Exception.Message)"
     }
-    if ($settingsParseOk -and -not $cfg) { $cfg = [PSCustomObject]@{} }
   }
   if ($settingsParseOk) {
-    if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not $cfg.env) {
+    if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not ($cfg.env -is [PSCustomObject])) {
       $cfg | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{}) -Force
     }
     foreach ($k in @("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING")) {
       $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
     }
-    Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 10) + "`n")
+    Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 100) + "`n")
     $sumTelemetryLocked = $true
     Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
     Write-Info "副作用提醒   :" "已同步关闭 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）"
