@@ -123,4 +123,4 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/rules/v2rayn_ai_anti
    ```powershell
    irm https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/check.ps1 | iex
    ```
-3. **多号隔离与 Claude Max 物理断网锁**：前往 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)（提供 70KB 单文件轻量隔离与 Docker 双容器 `iptables OUTPUT DROP` 物理断网锁双模式）。
+3. **多号隔离与 Claude Max 物理断网锁**：前往 [`CatEacc/ZeroLeak`](https://github.com/CatEacc/ZeroLeak)（提供 108KB 单文件轻量隔离与 Docker 双容器 `iptables OUTPUT DROP` 物理断网锁双模式）。
