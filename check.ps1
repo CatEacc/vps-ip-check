@@ -480,7 +480,7 @@ if ($Clean) {
 } else {
   if (Test-Path $settingsPath) {
     $rawS = Get-Content -Raw -Encoding UTF8 $settingsPath
-    if ($rawS -match 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC') {
+    if ($rawS -match '"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"\s*:\s*"?1"?') {
       $sumTelemetryLocked = $true
       Write-Pass "遥测开关状态 :" "已在 settings.json 中关闭非必要上报（同步停用远程灰度特性与自动更新）"
     } else {
