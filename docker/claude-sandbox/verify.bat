@@ -50,15 +50,15 @@ $allOk = $true
 $scriptDir = Split-Path -Parent $env:BAT_FILE
 Set-Location -LiteralPath $scriptDir
 
-# 动态解析当前目录 compose 项目容器（兼容多开实例），回退默认容器名
+# 动态解析当前目录 compose 项目容器（服务名 proxy-gate / claude-box），禁止回退全局容器名防止多开串检
 $gateCid = ((docker compose ps -q proxy-gate 2>$null) | Select-Object -First 1)
-$boxCid  = ((docker compose ps -q browser 2>$null) | Select-Object -First 1)
-$gateRef = if ($gateCid) { $gateCid.Trim() } else { "claude-proxy-gate" }
-$boxRef  = if ($boxCid) { $boxCid.Trim() } else { "claude-sandbox-browser" }
+$boxCid  = ((docker compose ps -q claude-box 2>$null) | Select-Object -First 1)
+$gateRef = if ($gateCid) { $gateCid.Trim() } else { "" }
+$boxRef  = if ($boxCid) { $boxCid.Trim() } else { "" }
 
 Write-Host "  [1/4] 检查双容器运行状态" -ForegroundColor Yellow
-$gateStatus = (docker inspect -f "{{.State.Status}}" $gateRef 2>$null)
-$boxStatus  = (docker inspect -f "{{.State.Status}}" $boxRef 2>$null)
+$gateStatus = if ($gateRef) { (docker inspect -f "{{.State.Status}}" $gateRef 2>$null) } else { "stopped" }
+$boxStatus  = if ($boxRef) { (docker inspect -f "{{.State.Status}}" $boxRef 2>$null) } else { "stopped" }
 if ($gateStatus -eq "running" -and $boxStatus -eq "running") {
     Write-Host "  [通过] 守门员容器与隔离浏览器均运行中" -ForegroundColor Green
 } else {

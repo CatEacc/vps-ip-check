@@ -10,15 +10,13 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR" || exit 1
 ALL_OK=1
 
-# 动态解析当前目录 compose 项目容器（兼容多开实例），回退默认容器名
-GATE_CID=$(docker compose ps -q proxy-gate 2>/dev/null | head -n1 || true)
-BOX_CID=$(docker compose ps -q browser 2>/dev/null | head -n1 || true)
-GATE_REF="${GATE_CID:-claude-proxy-gate}"
-BOX_REF="${BOX_CID:-claude-sandbox-browser}"
+# 动态解析当前目录 compose 项目容器（服务名 proxy-gate / claude-box），禁止回退全局容器名防止多开串检
+GATE_REF=$(docker compose ps -q proxy-gate 2>/dev/null | head -n1 || true)
+BOX_REF=$(docker compose ps -q claude-box 2>/dev/null | head -n1 || true)
 
 echo "[1/4] 检查双容器运行状态..."
-GATE_ST=$(docker inspect -f "{{.State.Status}}" "$GATE_REF" 2>/dev/null || echo "stopped")
-BOX_ST=$(docker inspect -f "{{.State.Status}}" "$BOX_REF" 2>/dev/null || echo "stopped")
+GATE_ST=$([ -n "$GATE_REF" ] && docker inspect -f "{{.State.Status}}" "$GATE_REF" 2>/dev/null || echo "stopped")
+BOX_ST=$([ -n "$BOX_REF" ] && docker inspect -f "{{.State.Status}}" "$BOX_REF" 2>/dev/null || echo "stopped")
 if [[ "$GATE_ST" == "running" && "$BOX_ST" == "running" ]]; then
     echo "  [通过] 守门员容器与隔离浏览器均运行中"
 else

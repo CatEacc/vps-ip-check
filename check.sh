@@ -195,14 +195,15 @@ run_ip_audit() {
   rdap_json=$(curl_base -L -H "Accept: application/rdap+json, application/json" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
   if [ -n "${IPAPI_IS_KEY:-}" ]; then
-    ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}&key=${IPAPI_IS_KEY}" 2>/dev/null || true)
+    # 通过 stdin 传入 curl -K -，避免 API Key 出现在进程命令行参数中
+    ipapi_json=$(printf 'url = "https://api.ipapi.is/?q=%s&key=%s"\n' "${ipv4}" "${IPAPI_IS_KEY}" | curl_base -K - 2>/dev/null || true)
   else
     ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
   fi
 
   if have_cmd python3; then
     python3 - "$ipv4" "$ipinfo_json" "$ip2loc_json" "$rdap_json" "$ipapicom_json" "$ipapi_json" <<'PY'
-import sys, json
+import sys, json, os
 
 ip, raw_info, raw_ip2loc, raw_rdap, raw_ipapicom, raw_ipapi = sys.argv[1:7]
 
@@ -260,16 +261,23 @@ except Exception:
 
 try:
     a = json.loads(raw_ipapi) if raw_ipapi else {}
-    if isinstance(a, dict) and a.get("ip"):
+    has_key = bool(os.environ.get("IPAPI_IS_KEY"))
+    if isinstance(a, dict) and a.get("error"):
+        print(f"  [信息] ipapi.is      : 查询失败 ({a.get('error')})")
+    elif isinstance(a, dict) and a.get("ip") == ip:
         asn = a.get("asn")
         comp = a.get("company")
         asn_str = f"AS{asn.get('asn','?')} ({asn.get('org','?')}, type={asn.get('type','?')})" if isinstance(asn, dict) else str(asn or "?")
         comp_str = f"{comp.get('name','?')} (type={comp.get('type','?')})" if isinstance(comp, dict) else str(comp or "?")
         if any(k in a for k in ("is_datacenter", "is_proxy", "is_vpn", "is_abuser")):
-            risk_str = f" | dc={a.get('is_datacenter')} proxy={a.get('is_proxy')} vpn={a.get('is_vpn')} abuser={a.get('is_abuser')}"
+            risk_str = f" | dc={a.get('is_datacenter','?')} proxy={a.get('is_proxy','?')} vpn={a.get('is_vpn','?')} abuser={a.get('is_abuser','?')}"
+        elif has_key:
+            risk_str = " (已带 Key 但未返回风控字段，请核对 Key 权限/额度)"
         else:
             risk_str = " (匿名精简版；设置 IPAPI_IS_KEY 可查风控字段)"
         print(f"  [信息] ipapi.is      : {asn_str} | 所属公司={comp_str}{risk_str}")
+    else:
+        print("  [信息] ipapi.is      : 未查到有效数据或触发限流")
 except Exception:
     print("  [信息] ipapi.is      : 暂不可用或触发限流")
 PY
@@ -386,7 +394,7 @@ run_relay_audit() {
     info "检测到 Xray 配置: ${xray_cfg}"
     if have_cmd python3; then
       python3 - "$xray_cfg" <<'PY'
-import sys, json
+import sys, json, os
 
 path = sys.argv[1]
 try:
@@ -471,7 +479,7 @@ PY
     info "检测到 sing-box 配置: /etc/sing-box/config.json"
     if have_cmd python3; then
       python3 - /etc/sing-box/config.json <<'PY'
-import sys, json
+import sys, json, os
 try:
     with open(sys.argv[1], encoding="utf-8") as f:
         cfg = json.load(f)
@@ -574,7 +582,7 @@ PY
       }
       if have_cmd python3; then
         python3 - "$claude_json" <<'PY'
-import sys, json
+import sys, json, os
 p = sys.argv[1]
 try:
     with open(p, encoding="utf-8") as f:

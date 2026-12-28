@@ -254,14 +254,30 @@ try {
 } catch { Write-Info "ip-api.com    :" "暂不可用或触发限流" }
 
 try {
-  $ipapiUrl = if ($env:IPAPI_IS_KEY) { "https://api.ipapi.is/?q=$ipv4&key=$($env:IPAPI_IS_KEY)" } else { "https://api.ipapi.is/?q=$ipv4" }
-  $api = Invoke-WebText $ipapiUrl | ConvertFrom-Json
-  if ($api.ip) {
+  $hasIpapiKey = -not [string]::IsNullOrWhiteSpace($env:IPAPI_IS_KEY)
+  $ipapiUrl = if ($hasIpapiKey) { "https://api.ipapi.is/?q=$ipv4&key=$([Uri]::EscapeDataString($env:IPAPI_IS_KEY.Trim()))" } else { "https://api.ipapi.is/?q=$ipv4" }
+  # 带 Key 时使用进程内 Invoke-RestMethod，避免密钥暴露在外部 curl.exe 命令行参数中
+  $api = if ($hasIpapiKey) {
+    Invoke-RestMethod -Uri $ipapiUrl -TimeoutSec 8 -UserAgent "CatEacc-IP-Check/1.1" -ErrorAction Stop
+  } else {
+    Invoke-WebText $ipapiUrl | ConvertFrom-Json
+  }
+  if ($api.error) {
+    Write-Info "ipapi.is      :" "查询失败 ($($api.error))"
+  } elseif ($api.ip -eq $ipv4) {
     $asnStr = if ($api.asn -is [string]) { $api.asn } else { "AS$($api.asn.asn) ($($api.asn.org), type=$($api.asn.type))" }
     $compStr = if ($api.company -is [string]) { $api.company } else { "$($api.company.name) (type=$($api.company.type))" }
-    $hasRisk = ($null -ne $api.is_datacenter) -or ($null -ne $api.is_proxy) -or ($null -ne $api.is_vpn)
-    $riskStr = if ($hasRisk) { " | dc=$($api.is_datacenter) proxy=$($api.is_proxy) vpn=$($api.is_vpn)" } else { " (匿名精简版；设置 IPAPI_IS_KEY 可查风控字段)" }
+    $hasRisk = ($null -ne $api.is_datacenter) -or ($null -ne $api.is_proxy) -or ($null -ne $api.is_vpn) -or ($null -ne $api.is_abuser)
+    $riskStr = if ($hasRisk) {
+      " | dc=$($api.is_datacenter) proxy=$($api.is_proxy) vpn=$($api.is_vpn) abuser=$($api.is_abuser)"
+    } elseif ($hasIpapiKey) {
+      " (已带 Key 但未返回风控字段，请核对 Key 权限/额度)"
+    } else {
+      " (匿名精简版；设置 IPAPI_IS_KEY 可查风控字段)"
+    }
     Write-Info "ipapi.is      :" "$asnStr | 所属公司=$compStr$riskStr"
+  } else {
+    Write-Info "ipapi.is      :" "未查到有效数据或触发限流"
   }
 } catch { Write-Info "ipapi.is      :" "暂不可用或触发限流" }
 
