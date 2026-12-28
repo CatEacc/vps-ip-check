@@ -194,7 +194,11 @@ run_ip_audit() {
   ip2loc_json=$(curl_base -H "Accept: application/json" "https://api.ip2location.io/?ip=${ipv4}" 2>/dev/null || true)
   rdap_json=$(curl_base -L -H "Accept: application/rdap+json, application/json" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
-  ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
+  if [ -n "${IPAPI_IS_KEY:-}" ]; then
+    ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}&key=${IPAPI_IS_KEY}" 2>/dev/null || true)
+  else
+    ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
+  fi
 
   if have_cmd python3; then
     python3 - "$ipv4" "$ipinfo_json" "$ip2loc_json" "$rdap_json" "$ipapicom_json" "$ipapi_json" <<'PY'
@@ -261,7 +265,11 @@ try:
         comp = a.get("company")
         asn_str = f"AS{asn.get('asn','?')} ({asn.get('org','?')}, type={asn.get('type','?')})" if isinstance(asn, dict) else str(asn or "?")
         comp_str = f"{comp.get('name','?')} (type={comp.get('type','?')})" if isinstance(comp, dict) else str(comp or "?")
-        print(f"  [信息] ipapi.is      : {asn_str} | 所属公司={comp_str}")
+        if any(k in a for k in ("is_datacenter", "is_proxy", "is_vpn", "is_abuser")):
+            risk_str = f" | dc={a.get('is_datacenter')} proxy={a.get('is_proxy')} vpn={a.get('is_vpn')} abuser={a.get('is_abuser')}"
+        else:
+            risk_str = " (匿名精简版；设置 IPAPI_IS_KEY 可查风控字段)"
+        print(f"  [信息] ipapi.is      : {asn_str} | 所属公司={comp_str}{risk_str}")
 except Exception:
     print("  [信息] ipapi.is      : 暂不可用或触发限流")
 PY

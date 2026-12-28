@@ -254,11 +254,14 @@ try {
 } catch { Write-Info "ip-api.com    :" "暂不可用或触发限流" }
 
 try {
-  $api = Invoke-WebText "https://api.ipapi.is/?q=$ipv4" | ConvertFrom-Json
+  $ipapiUrl = if ($env:IPAPI_IS_KEY) { "https://api.ipapi.is/?q=$ipv4&key=$($env:IPAPI_IS_KEY)" } else { "https://api.ipapi.is/?q=$ipv4" }
+  $api = Invoke-WebText $ipapiUrl | ConvertFrom-Json
   if ($api.ip) {
-    $asnStr = if ($api.asn -is [string]) { $api.asn } else { "AS$($api.asn.asn) ($($api.asn.org))" }
-    $compStr = if ($api.company -is [string]) { $api.company } else { "$($api.company.name)" }
-    Write-Info "ipapi.is      :" "$asnStr | 所属公司=$compStr"
+    $asnStr = if ($api.asn -is [string]) { $api.asn } else { "AS$($api.asn.asn) ($($api.asn.org), type=$($api.asn.type))" }
+    $compStr = if ($api.company -is [string]) { $api.company } else { "$($api.company.name) (type=$($api.company.type))" }
+    $hasRisk = ($null -ne $api.is_datacenter) -or ($null -ne $api.is_proxy) -or ($null -ne $api.is_vpn)
+    $riskStr = if ($hasRisk) { " | dc=$($api.is_datacenter) proxy=$($api.is_proxy) vpn=$($api.is_vpn)" } else { " (匿名精简版；设置 IPAPI_IS_KEY 可查风控字段)" }
+    Write-Info "ipapi.is      :" "$asnStr | 所属公司=$compStr$riskStr"
   }
 } catch { Write-Info "ipapi.is      :" "暂不可用或触发限流" }
 
