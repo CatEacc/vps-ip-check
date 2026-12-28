@@ -170,9 +170,9 @@ run_ip_audit() {
 
   local ptr=""
   if have_cmd dig; then
-    ptr=$(dig +short -x "$ipv4" 2>/dev/null | head -n 1 | sed 's/\.$//')
+    ptr=$( (dig +short -x "$ipv4" 2>/dev/null || true) | head -n 1 | sed 's/\.$//' )
   elif have_cmd host; then
-    ptr=$(host "$ipv4" 2>/dev/null | awk '/domain name pointer/{print $5}' | head -n 1 | sed 's/\.$//')
+    ptr=$( (host "$ipv4" 2>/dev/null || true) | awk '/domain name pointer/{print $5}' | head -n 1 | sed 's/\.$//' )
   elif have_cmd python3; then
     ptr=$(python3 -c "import socket; print(socket.gethostbyaddr('$ipv4')[0])" 2>/dev/null || true)
   fi

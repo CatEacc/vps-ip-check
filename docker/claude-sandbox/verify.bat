@@ -111,3 +111,4 @@ Write-Host "  本工具由 猫e/acc (CatEacc) 维护提供" -ForegroundColor Cya
 Write-Host "  TG 频道: https://t.me/CatCryptoMaster" -ForegroundColor Cyan
 Write-Host ""
 Read-Host "  按回车键关闭窗口"
+if (-not $allOk) { exit 1 }
