@@ -35,7 +35,7 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 - 核对要点：
   - 真实终端家宽常见 ASN：AT&T (`AS7018`)、Verizon (`AS701`)、CenturyLink/Lumen (`AS209`)、Comcast (`AS7922`)、Spectrum (`AS20115`)、HiNet (`AS3462`) 等。
   - **ASN 历史遗留命名避坑**：部分传统大运营商因历史并购沿用带 `Business` 的 ASN 注册名（最典型为 **Verizon `AS701` 注册名历史沿用 `Verizon Business`**，实为早期收购 UUNET 遗留，其名下同时承载海量 Verizon Fios 住宅宽带与小微静态宽带），**严禁仅凭组织名含 `Business` 字样直接否定其原生宽带属性或将其降级为机房**。
-  - 检查 `asn.type` 与 `company.type` 是否**同时为 `isp`**（双 ISP）。
+  - 检查 `asn.type` 与 `company.type` 是否**同时为 `isp`**（双 ISP）。若 `ipapi.is` 匿名接口因限流未返回 `company.type`，且 **IP2Location** 同时显示 `Usage Type` 与 `AS Usage Type` 均为 `ISP`（如 `Fixed Line ISP`）且 ARIN/BGP 无第三方托管商挂靠迹象，可交叉认定满足双 ISP。
 
 ### 2. 商业风控库交叉核验（代理 / 机房 / VPN 标记）
 - 查询源：
