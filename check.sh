@@ -615,7 +615,7 @@ PY
 run_generator() {
   mkdir -p "$GEN_OUT_DIR"
   echo ""
-  printf -- "  ${WHITE}正在生成多端防泄漏配置模板 -> ${GEN_OUT_DIR}${R}\n"
+  printf -- "  %s正在生成多端防泄漏配置模板 -> %s%s\n" "${WHITE}" "${GEN_OUT_DIR}" "${R}"
   hr
 
   cat > "${GEN_OUT_DIR}/mihomo_antileak_rules.yaml" <<'EOF'
@@ -660,6 +660,23 @@ rules:
   - DOMAIN-SUFFIX,claudemcpcontent.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claudemcpclient.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claudestudio.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,anthropic-com.ghost.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,anthropic.auth0.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,chatbotclaude.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,claudeacademy.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fpcdn.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fpjs.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,fptls.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,intercom-messenger.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,intercom.io,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,intercomassets.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,intercomcdn.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,siftscience.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,statsigapi.net,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,usefathom.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,withpersona.com,RESIDENTIAL_PROXY
+  - DOMAIN-SUFFIX,yoti.com,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,claudepages.dev,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,RESIDENTIAL_PROXY
   - DOMAIN-SUFFIX,datadoghq.com,RESIDENTIAL_PROXY
@@ -992,6 +1009,20 @@ EOF
       "domain:claudemcpcontent.com",
       "domain:claudemcpclient.com",
       "domain:claudestudio.com",
+      "domain:anthropic-com.ghost.io",
+      "domain:anthropic.auth0.com",
+      "domain:anthropic.com.cdn.cloudflare.net",
+      "domain:chatbotclaude.com",
+      "domain:claudeacademy.com",
+      "domain:intercom-messenger.com",
+      "domain:intercom.io",
+      "domain:intercomassets.com",
+      "domain:intercomcdn.com",
+      "domain:siftscience.com",
+      "domain:statsigapi.net",
+      "domain:usefathom.com",
+      "domain:withpersona.com",
+      "domain:yoti.com",
       "domain:claudepages.dev",
       "domain:servd-anthropic-website.b-cdn.net",
       "domain:datadoghq.com",
@@ -1391,6 +1422,23 @@ DOMAIN-SUFFIX,claudeusercontent.com,PROXY
 DOMAIN-SUFFIX,claudemcpcontent.com,PROXY
 DOMAIN-SUFFIX,claudemcpclient.com,PROXY
 DOMAIN-SUFFIX,claudestudio.com,PROXY
+DOMAIN-SUFFIX,anthropic-com.ghost.io,PROXY
+DOMAIN-SUFFIX,anthropic.auth0.com,PROXY
+DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net,PROXY
+DOMAIN-SUFFIX,chatbotclaude.com,PROXY
+DOMAIN-SUFFIX,claudeacademy.com,PROXY
+DOMAIN-SUFFIX,fpcdn.io,PROXY
+DOMAIN-SUFFIX,fpjs.io,PROXY
+DOMAIN-SUFFIX,fptls.com,PROXY
+DOMAIN-SUFFIX,intercom-messenger.com,PROXY
+DOMAIN-SUFFIX,intercom.io,PROXY
+DOMAIN-SUFFIX,intercomassets.com,PROXY
+DOMAIN-SUFFIX,intercomcdn.com,PROXY
+DOMAIN-SUFFIX,siftscience.com,PROXY
+DOMAIN-SUFFIX,statsigapi.net,PROXY
+DOMAIN-SUFFIX,usefathom.com,PROXY
+DOMAIN-SUFFIX,withpersona.com,PROXY
+DOMAIN-SUFFIX,yoti.com,PROXY
 DOMAIN-SUFFIX,claudepages.dev,PROXY
 DOMAIN-SUFFIX,servd-anthropic-website.b-cdn.net,PROXY
 DOMAIN-SUFFIX,datadoghq.com,PROXY

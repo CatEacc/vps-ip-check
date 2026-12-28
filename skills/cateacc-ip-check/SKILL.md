@@ -31,7 +31,7 @@ Use this skill to run objective IP/leak diagnostics and safely configure AI anti
   # Non-interactive flags:
   # check.sh --ip                 (6-DB IP purity + PTR + AI reachability)
   # check.sh --ip --proxy URL     (test residential exit via SOCKS5/HTTP proxy)
-  # check.sh --relay              (audit 3x-ui/Xray/sing-box relay leaks & IPv6)
+  # check.sh --relay              (audit 3x-ui/Xray/sing-box relay routing & leak guards)
   # check.sh --clean              (disable non-essential Claude Code telemetry)
   # check.sh --clean --reset-auth (backup & clear local auth before switching accounts)
   ```

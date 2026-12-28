@@ -34,6 +34,7 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
   - `https://bgp.tools/prefix/<IP>`
 - 核对要点：
   - 真实终端家宽常见 ASN：AT&T (`AS7018`)、Verizon (`AS701`)、CenturyLink/Lumen (`AS209`)、Comcast (`AS7922`)、Spectrum (`AS20115`)、HiNet (`AS3462`) 等。
+  - **ASN 历史遗留命名避坑**：部分传统大运营商因历史并购沿用带 `Business` 的 ASN 注册名（最典型为 **Verizon `AS701` 注册名历史沿用 `Verizon Business`**，实为早期收购 UUNET 遗留，其名下同时承载海量 Verizon Fios 住宅宽带与小微静态宽带），**严禁仅凭组织名含 `Business` 字样直接否定其原生宽带属性或将其降级为机房**。
   - 检查 `asn.type` 与 `company.type` 是否**同时为 `isp`**（双 ISP）。
 
 ### 2. 商业风控库交叉核验（代理 / 机房 / VPN 标记）
@@ -46,6 +47,7 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 - 查询源：DNS PTR 查询（如 `https://dns.google/resolve?name=<reversed-ip>.in-addr.arpa&type=PTR` 或 `bgp.tools`）。
 - 核对要点：
   - 原生住宅宽带通常具备标准运营商域名规律（如 `*.sbcglobal.net`、`*.fios.verizon.net`、`*.qwest.net`、`*.dynamic-ip.hinet.net`）。
+  - **原厂静态宽带（Static ISP）客观判定**：长期托管场景下的真宽带常使用运营商原厂静态 IP 池（如 `static-*.fios.verizon.net`、AT&T 固定块、HiNet 固定制）。只要权威风控库 `Usage Type` 标为 `ISP` 且无 `Hosting / DCH / Proxy / VPN` 标记，它属于**原厂静态宽带（Static ISP）**，在海外平台风控体系中与动态家宽同属第一梯队高信誉原生宽带（且 IP 固定不跳变），不可仅因 PTR 含 `static-` 就与机房/租壳归为低信任段。
   - 空 PTR 或含 `vps`、`cloud`、`host`、`server`、`static-dc` 字样通常为机房段。
 
 ### 4. 原生注册地与实际广播地一致性
@@ -65,7 +67,7 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 # IP 客观验货单：<IP>
 
 ## 1. 一句话结论
-- **真实类型**：[真原生双 ISP 住宅家宽 / 商业宽带 / 广播租壳段 / 机房 Hosting]
+- **真实类型**：[真原生双 ISP 住宅家宽 / 原厂静态宽带 (Static ISP) / 商业宽带 / 广播租壳段 / 机房 Hosting]
 - **适用场景建议**：[高风控 AI & 社媒主号 / 常规海外浏览 / 仅适合普通中转]
 
 ## 2. 五维核验明细

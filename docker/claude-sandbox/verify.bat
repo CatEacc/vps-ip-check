@@ -47,12 +47,20 @@ function Show-CatEaccBanner {
 
 Show-CatEaccBanner
 $allOk = $true
+$scriptDir = Split-Path -Parent $env:BAT_FILE
+Set-Location -LiteralPath $scriptDir
+
+# 动态解析当前目录 compose 项目容器（兼容多开实例），回退默认容器名
+$gateCid = ((docker compose ps -q proxy-gate 2>$null) | Select-Object -First 1)
+$boxCid  = ((docker compose ps -q browser 2>$null) | Select-Object -First 1)
+$gateRef = if ($gateCid) { $gateCid.Trim() } else { "claude-proxy-gate" }
+$boxRef  = if ($boxCid) { $boxCid.Trim() } else { "claude-sandbox-browser" }
 
 Write-Host "  [1/4] 检查双容器运行状态" -ForegroundColor Yellow
-$gateStatus = (docker inspect -f "{{.State.Status}}" claude-proxy-gate 2>$null)
-$boxStatus  = (docker inspect -f "{{.State.Status}}" claude-sandbox-browser 2>$null)
+$gateStatus = (docker inspect -f "{{.State.Status}}" $gateRef 2>$null)
+$boxStatus  = (docker inspect -f "{{.State.Status}}" $boxRef 2>$null)
 if ($gateStatus -eq "running" -and $boxStatus -eq "running") {
-    Write-Host "  [通过] 守门员容器 (claude-proxy-gate) 与隔离浏览器 (claude-sandbox-browser) 均运行中" -ForegroundColor Green
+    Write-Host "  [通过] 守门员容器与隔离浏览器均运行中" -ForegroundColor Green
 } else {
     Write-Host "  [失败] 容器未启动（请先双击 start.bat 启动沙箱）" -ForegroundColor Red
     $allOk = $false
@@ -60,7 +68,7 @@ if ($gateStatus -eq "running" -and $boxStatus -eq "running") {
 Write-Host ""
 
 Write-Host "  [2/4] 测试物理断网锁（强行绕过代理直连 1.1.1.1）" -ForegroundColor Yellow
-docker exec claude-proxy-gate curl -s --noproxy "*" --max-time 3 https://1.1.1.1 *> $null
+docker exec $gateRef curl -s --noproxy "*" --max-time 3 https://1.1.1.1 *> $null
 $directCode = $LASTEXITCODE
 if ($directCode -eq 28 -or $directCode -eq 7) {
     Write-Host "  [通过] 直连请求已被 iptables OUTPUT DROP 物理掐死 (exit $directCode，0 字节泄露)" -ForegroundColor Green
@@ -71,17 +79,18 @@ if ($directCode -eq 28 -or $directCode -eq 7) {
 Write-Host ""
 
 Write-Host "  [3/4] 检测沙箱海外代理出口与运营商" -ForegroundColor Yellow
-$org = (docker exec claude-proxy-gate curl -s --proxy http://127.0.0.1:10809 --max-time 10 https://ipinfo.io/org 2>$null)
-if ($org) {
-    Write-Host "  [通过] 出口运营商：$org" -ForegroundColor Green
+$exitIp = ((docker exec $gateRef curl -fsS --proxy http://127.0.0.1:10809 --max-time 10 https://ipinfo.io/ip 2>$null) -join "").Trim()
+$org = ((docker exec $gateRef curl -fsS --proxy http://127.0.0.1:10809 --max-time 10 https://ipinfo.io/org 2>$null) -join "").Trim()
+if ($exitIp -match '^[0-9a-fA-F:.]+$' -and $org) {
+    Write-Host "  [通过] 出口 IP：$exitIp | 运营商：$org" -ForegroundColor Green
 } else {
-    Write-Host "  [失败] 无法通过容器内代理访问海外网络，请检查节点链接是否有效" -ForegroundColor Red
+    Write-Host "  [失败] 无法通过容器内代理获取有效海外出口 IP，请检查节点链接是否有效" -ForegroundColor Red
     $allOk = $false
 }
 Write-Host ""
 
 Write-Host "  [4/4] 检测国内测速站视角（验证国内网站同样 0 泄露）" -ForegroundColor Yellow
-$cnProbe = (docker exec claude-proxy-gate curl -s --proxy http://127.0.0.1:10809 --max-time 10 https://myip.ipip.net 2>$null)
+$cnProbe = ((docker exec $gateRef curl -fsS --proxy http://127.0.0.1:10809 --max-time 10 https://myip.ipip.net 2>$null) -join "").Trim()
 if ($cnProbe) {
     Write-Host "  [通过] $cnProbe" -ForegroundColor Green
 } else {
@@ -90,7 +99,7 @@ if ($cnProbe) {
 Write-Host ""
 
 $uiPort = "3000"
-$envFile = Join-Path (Split-Path -Parent $env:BAT_FILE) ".env"
+$envFile = Join-Path $scriptDir ".env"
 if (Test-Path $envFile) {
     $pLine = Get-Content -LiteralPath $envFile -Encoding UTF8 | Where-Object { $_ -match '^SANDBOX_UI_PORT=' } | Select-Object -First 1
     if ($pLine) {
