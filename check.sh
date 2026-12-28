@@ -311,6 +311,10 @@ PY
       fi
     elif [ "$code" = "429" ]; then
       warn "${label}: HTTP 429 (请求受限 / 高复用共享出口)"
+    elif [ "$code" -ge 500 ] 2>/dev/null; then
+      fail "${label}: HTTP ${code} (目标服务或出口返回 5xx 错误)"
+    elif [ "$code" = "403" ] && [ "$allow_curl_cf" != "1" ]; then
+      warn "${label}: HTTP 403 (被拦截或拒绝访问)"
     else
       ok "${label}: 可达 (HTTP ${code}, 无地区限制)"
     fi
@@ -553,10 +557,13 @@ PY
     if have_cmd pgrep && pgrep -if 'Claude\.app|claude-desktop' >/dev/null 2>&1; then
       warn "检测到 Claude Desktop 仍在运行！请先彻底退出 (Cmd+Q / Quit)，否则退出瞬间可能把旧状态写回磁盘。"
     fi
-    local backup_dir="${HOME}/.claude_backup_${ts}"
-    mkdir -p "$backup_dir"
+    local backup_dir
+    backup_dir=$(mktemp -d "${HOME}/.claude_backup_${ts}_XXXXXX")
     if [ -f "$claude_json" ]; then
-      cp -a "$claude_json" "${backup_dir}/dot_claude.json"
+      cp -a "$claude_json" "${backup_dir}/dot_claude.json" || {
+        fail "备份 ${claude_json} 失败，已中止清理以防丢失原文件"
+        return 1
+      }
       if have_cmd python3; then
         python3 - "$claude_json" <<'PY'
 import sys, json

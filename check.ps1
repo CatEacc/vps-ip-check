@@ -298,7 +298,14 @@ function Probe-Url($label, $url, [bool]$AllowCurlCf = $false) {
       Write-Warn "$label :" "HTTP $code （触发 Cloudflare 托管质询，IP 复用度偏高）"
     }
   } elseif ($code -eq "429") {
+    $script:sumBlockedPlatforms += "$($label.Trim())(429)"
     Write-Warn "$label :" "HTTP 429 （限流 / 共享高复用出口）"
+  } elseif ($code -match '^5\d\d$') {
+    $script:sumBlockedPlatforms += "$($label.Trim())($code)"
+    Write-Fail "$label :" "HTTP $code （目标服务或出口返回 5xx 错误）"
+  } elseif ($code -eq "403" -and -not $AllowCurlCf) {
+    $script:sumBlockedPlatforms += "$($label.Trim())(403)"
+    Write-Warn "$label :" "HTTP 403 （被拦截或拒绝访问）"
   } else {
     Write-Pass "$label :" "可达 (HTTP $code，接口正常响应无地区限制)"
   }
@@ -436,10 +443,11 @@ if ($Clean) {
       Write-Warn "进程冲突提示 :" "Claude.exe 仍在运行！请先彻底结束进程再重试。"
     }
     $ts = Get-Date -Format "yyyyMMdd_HHmmss"
-    $bakDir = Join-Path $env:USERPROFILE ".claude_backup_$ts"
-    New-Item -ItemType Directory -Force -Path $bakDir | Out-Null
+    $randSuffix = [Guid]::NewGuid().ToString("N").Substring(0, 6)
+    $bakDir = Join-Path $env:USERPROFILE ".claude_backup_${ts}_${randSuffix}"
+    New-Item -ItemType Directory -Path $bakDir -ErrorAction Stop | Out-Null
     if (Test-Path $claudeJson) {
-      Copy-Item $claudeJson (Join-Path $bakDir "dot_claude.json") -Force
+      Copy-Item $claudeJson (Join-Path $bakDir "dot_claude.json") -ErrorAction Stop
       try {
         $rawCj = (Get-Content -Raw -Encoding UTF8 $claudeJson).TrimStart([char]0xFEFF)
         $cj = $rawCj | ConvertFrom-Json
