@@ -84,7 +84,7 @@ function Write-Hr() {
   Write-Host "  $e[38;2;255;159;28m──────────────────────────────────────────────────────────$e[0m"
 }
 
-function Invoke-CurlSafe([string[]]$CurlArgs) {
+function Invoke-CurlSafe([string[]]$CurlArgs, [string]$StdinText = $null) {
   if ($Proxy) {
     $hadUpper = Test-Path Env:NO_PROXY
     $hadLower = Test-Path Env:no_proxy
@@ -93,12 +93,14 @@ function Invoke-CurlSafe([string[]]$CurlArgs) {
     try {
       Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
       $fullArgs = @("-q") + $CurlArgs + @("--proxy", $Proxy)
+      if ($null -ne $StdinText) { return ($StdinText | & curl.exe @fullArgs 2>$null) }
       return (& curl.exe @fullArgs 2>$null)
     } finally {
       if ($hadUpper) { $env:NO_PROXY = $origUpper } else { Remove-Item Env:NO_PROXY -ErrorAction SilentlyContinue }
       if ($hadLower) { $env:no_proxy = $origLower } else { Remove-Item Env:no_proxy -ErrorAction SilentlyContinue }
     }
   }
+  if ($null -ne $StdinText) { return ($StdinText | & curl.exe @CurlArgs 2>$null) }
   return (& curl.exe @CurlArgs 2>$null)
 }
 
@@ -256,12 +258,13 @@ try {
 try {
   $hasIpapiKey = -not [string]::IsNullOrWhiteSpace($env:IPAPI_IS_KEY)
   $ipapiUrl = if ($hasIpapiKey) { "https://api.ipapi.is/?q=$ipv4&key=$([Uri]::EscapeDataString($env:IPAPI_IS_KEY.Trim()))" } else { "https://api.ipapi.is/?q=$ipv4" }
-  # 带 Key 时使用进程内 Invoke-RestMethod，避免密钥暴露在外部 curl.exe 命令行参数中
-  $api = if ($hasIpapiKey) {
-    Invoke-RestMethod -Uri $ipapiUrl -TimeoutSec 8 -UserAgent "CatEacc-IP-Check/1.1" -ErrorAction Stop
+  # 带 Key 时通过 curl -K - 标准输入传入 URL，既不暴露在命令行参数中，又严格走 -Proxy 不回退直连
+  $rawApi = if ($hasIpapiKey) {
+    (Invoke-CurlSafe @("-sS", "--max-time", "10", "-A", $ua, "-K", "-") -StdinText "url = `"$ipapiUrl`"`n") -join "`n"
   } else {
-    Invoke-WebText $ipapiUrl | ConvertFrom-Json
+    Invoke-WebText $ipapiUrl
   }
+  $api = if ($rawApi) { $rawApi | ConvertFrom-Json } else { $null }
   if ($api.error) {
     Write-Info "ipapi.is      :" "查询失败 ($($api.error))"
   } elseif ($api.ip -eq $ipv4) {
