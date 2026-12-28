@@ -55,11 +55,11 @@ https://raw.githubusercontent.com/CatEacc/vps-ip-check/main/AUDIT.md
 
 - **IP 真假一眼看穿**：用 6 大数据库原始字段交叉核对，直接分辨真双 ISP 住宅家宽还是机房广播 IP，不看玄学打分。
 - **本机隐形泄露**：自动抓出光猫偷偷分配的国内 IPv6（`240e / 2408 / 2409`）、本机开发镜像源冲突、系统时区不匹配与 Claude 遥测。
-- **中转机排查（VPS 端）**：在服务器上跑一次即可查出 3x-ui / Xray / sing-box 是否存在流量泄露或未关闭 IPv6。
+- **中转机排查（VPS 端）**：在服务器上跑 `--relay` 即可查出 3x-ui / Xray / sing-box 的出站与路由是否存在防漏缺口（本机 IPv6 状态检查请在 `--ip` 或默认体检入口查看）。
 
 ### 第 3 步：直接复制对应客户端的 AI 防封分流规则
 
-三份规则全部内置「国内正常直连 + AI 全家桶 / 人机验证 / Persona KYC / 支付强制走代理 + 兜底走代理」，同时拦截 `UDP 443 (QUIC)` 和 `WebRTC STUN`，点右上角即可直接复制导入：
+三份规则全部内置「国内正常直连 + AI 全家桶 / 人机验证 / Persona KYC / 支付强制走代理」，同时拦截 `UDP 443 (QUIC)` 和 `WebRTC STUN`（注：Shadowrocket 为完整规则配置；Mihomo / v2rayN 托管文件为规则片段，未命中规则的默认兜底行为取决于父配置或客户端默认路由），点右上角即可直接复制导入：
 
 **1. v2rayN / v2rayNG（[查看文件](rules/v2rayn_ai_antileak.json)）**
 
