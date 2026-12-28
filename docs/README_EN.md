@@ -5,10 +5,10 @@
 [![Release](https://img.shields.io/github/v/release/CatEacc/vps-ip-check?style=flat-square&color=10b981&label=Release)](https://github.com/CatEacc/vps-ip-check/releases)
 [![Stars](https://img.shields.io/github/stars/CatEacc/vps-ip-check?style=flat-square&color=06b6d4&label=Stars)](https://github.com/CatEacc/vps-ip-check/stargazers)
 [![CI](https://img.shields.io/github/actions/workflow/status/CatEacc/vps-ip-check/ci.yml?style=flat-square&label=CI)](https://github.com/CatEacc/vps-ip-check/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](../LICENSE)
 
 <p>
-  <a href="README.md"><b>中文文档</b></a> ·
+  <a href="../README.md"><b>中文文档</b></a> ·
   <b>English</b> ·
   <a href="#quick-start"><b>Quick Start</b></a> ·
   <a href="#ready-to-import-anti-leak-rules"><b>4-Client Anti-Leak Rules</b></a> ·
