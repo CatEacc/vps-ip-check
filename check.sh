@@ -184,6 +184,7 @@ run_ip_audit() {
     ptr=$( (host "$ipv4" 2>/dev/null || true) | awk '/domain name pointer/{print $5}' | head -n 1 | sed 's/\.$//' )
   elif have_cmd python3; then
     ptr=$(python3 -c "import socket; print(socket.gethostbyaddr('$ipv4')[0])" 2>/dev/null || true)
+    [ "$ptr" = "$ipv4" ] && ptr=""
   fi
   if [ -z "$ptr" ] && have_cmd python3; then
     local rev_ip=""
@@ -192,7 +193,8 @@ run_ip_audit() {
       ptr=$(curl_base -H "Accept: application/dns-json" "https://dns.google/resolve?name=${rev_ip}&type=PTR" 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); ans=[a['data'].rstrip('.') for a in d.get('Answer',[]) if a.get('type')==12]; print(ans[0] if ans else '')" 2>/dev/null || true)
     fi
   fi
-  info "PTR 反向解析: ${ptr:-无记录}"
+  [ "$ptr" = "$ipv4" ] && ptr=""
+  info "PTR 反向解析: ${ptr:-无 PTR 记录}"
 
   echo ""
   printf -- "  ${WHITE}[2/4] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)${R}\n"
@@ -222,6 +224,8 @@ try:
         print(f"  [信息] ipinfo.io     : {d.get('country','?')}, {d.get('region','?')}, {d.get('city','?')} | {d.get('org','?')} | 时区={d.get('timezone','?')}")
         if d.get("anycast"):
             print("  [信息] ipinfo.io     : Anycast=true（任播地址）")
+    else:
+        print("  [信息] ipinfo.io     : 暂不可用或触发限流")
 except Exception:
     print("  [信息] ipinfo.io     : 暂不可用或触发限流")
 
