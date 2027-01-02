@@ -137,13 +137,97 @@ done
 
 have_cmd() { command -v "$1" >/dev/null 2>&1; }
 
-curl_base() {
-  local extra=()
-  if [ -n "$PROXY_ARG" ]; then
-    extra+=(--noproxy "" --proxy "$PROXY_ARG")
-    NO_PROXY="" no_proxy="" curl -q -sS --max-time 10 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "${extra[@]}" "$@"
+has_env_proxy() {
+  [ -n "${HTTP_PROXY:-}${HTTPS_PROXY:-}${ALL_PROXY:-}${http_proxy:-}${https_proxy:-}${all_proxy:-}" ]
+}
+
+is_valid_ipv4() {
+  local ip="${1:-}"
+  [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+  local IFS='.'
+  local -a octets=($ip)
+  local o
+  for o in "${octets[@]}"; do
+    [ "$o" -ge 0 ] 2>/dev/null && [ "$o" -le 255 ] 2>/dev/null || return 1
+  done
+  return 0
+}
+
+is_valid_ipv6() {
+  local ip="${1:-}"
+  [ -n "$ip" ] || return 1
+  [[ "$ip" == *:* ]] || return 1
+  [[ "$ip" =~ ^[0-9a-fA-F:.]+$ ]] || return 1
+  if have_cmd python3; then
+    python3 -c 'import ipaddress,sys; sys.exit(0 if ipaddress.ip_address(sys.argv[1]).version == 6 else 1)' "$ip" >/dev/null 2>&1
+    return $?
+  fi
+  [ "${#ip}" -le 39 ] && [[ "$ip" =~ :.*: ]]
+}
+
+escape_curl_cfg() {
+  local s="$1"
+  s=$(printf '%s' "$s" | tr -d '\r\n')
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  printf '%s' "$s"
+}
+
+urlencode_str() {
+  local raw
+  raw=$(printf '%s' "$1" | tr -d '[:space:]\r\n')
+  if have_cmd python3; then
+    python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$raw"
   else
-    curl -sS --max-time 10 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" "$@"
+    printf '%s' "$raw" | sed 's/%/%25/g; s/&/%26/g; s/=/%3D/g; s/+/%2B/g; s/#/%23/g; s/?/%3F/g; s/"/%22/g; s/\\/%5C/g'
+  fi
+}
+
+curl_base() {
+  local ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+  local cfg_url=""
+  local args=()
+  while [ $# -gt 0 ]; do
+    if [ "$1" = "--cfg-url" ] && [ $# -ge 2 ]; then
+      cfg_url="$2"
+      shift 2
+    else
+      args+=("$1")
+      shift
+    fi
+  done
+  if [ -n "$PROXY_ARG" ] || [ -n "$cfg_url" ]; then
+    local cfg_lines=""
+    if [ -n "$PROXY_ARG" ]; then
+      cfg_lines+="noproxy = \"\""$'\n'
+      cfg_lines+="proxy = \"$(escape_curl_cfg "$PROXY_ARG")\""$'\n'
+    fi
+    if [ -n "$cfg_url" ]; then
+      cfg_lines+="url = \"$(escape_curl_cfg "$cfg_url")\""$'\n'
+    fi
+    case "$(uname -s 2>/dev/null || true)" in
+      MINGW*|MSYS*|CYGWIN*)
+        local tmp_cfg rc=0
+        tmp_cfg=$(umask 077 && mktemp)
+        printf '%s' "$cfg_lines" > "$tmp_cfg"
+        if [ -n "$PROXY_ARG" ]; then
+          NO_PROXY="" no_proxy="" curl -q -sS --max-time 10 -A "$ua" -K "$tmp_cfg" "${args[@]}" || rc=$?
+        else
+          curl -sS --max-time 10 -A "$ua" -K "$tmp_cfg" "${args[@]}" || rc=$?
+        fi
+        rm -f "$tmp_cfg"
+        return "$rc"
+        ;;
+      *)
+        if [ -n "$PROXY_ARG" ]; then
+          printf '%s' "$cfg_lines" | NO_PROXY="" no_proxy="" curl -q -sS --max-time 10 -A "$ua" -K - "${args[@]}"
+        else
+          printf '%s' "$cfg_lines" | curl -sS --max-time 10 -A "$ua" -K - "${args[@]}"
+        fi
+        ;;
+    esac
+  else
+    curl -sS --max-time 10 -A "$ua" "${args[@]}"
   fi
 }
 
@@ -155,26 +239,67 @@ run_ip_audit() {
   printf -- "  ${WHITE}[1/4] 出口 IPv4 / IPv6 与 PTR 反向解析${R}\n"
   hr
 
-  local ipv4="" ipv6=""
-  if [ -n "$PROXY_ARG" ]; then
-    ipv4=$(curl_base https://api.ipify.org 2>/dev/null || curl_base https://ifconfig.me/ip 2>/dev/null || true)
-    ipv6=$(curl_base https://api6.ipify.org 2>/dev/null || true)
-  else
-    ipv4=$(curl_base -4 https://api.ipify.org 2>/dev/null || curl_base -4 https://ifconfig.me/ip 2>/dev/null || true)
-    ipv6=$(curl_base -6 https://api6.ipify.org 2>/dev/null || true)
+  local ipv4="" ipv6="" in_proxy_mode=0
+  if [ -n "$PROXY_ARG" ] || has_env_proxy; then
+    in_proxy_mode=1
   fi
-  ipv4=$(printf "%s" "$ipv4" | tr -d '[:space:]')
-  ipv6=$(printf "%s" "$ipv6" | tr -d '[:space:]')
+  if [ "$in_proxy_mode" -eq 1 ]; then
+    ipv4=$(curl_base -f https://api.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+    is_valid_ipv4 "$ipv4" || ipv4=""
+    if [ -z "$ipv4" ]; then
+      ipv4=$(curl_base -f https://api4.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+      is_valid_ipv4 "$ipv4" || ipv4=""
+    fi
+    if [ -z "$ipv4" ]; then
+      ipv4=$(curl_base -f https://ipv4.icanhazip.com 2>/dev/null | tr -d '[:space:]' || true)
+      is_valid_ipv4 "$ipv4" || ipv4=""
+    fi
+    ipv6=$(curl_base -f https://api6.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+  else
+    ipv4=$(curl_base -f -4 https://api.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+    is_valid_ipv4 "$ipv4" || ipv4=""
+    if [ -z "$ipv4" ]; then
+      ipv4=$(curl_base -f -4 https://api4.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+      is_valid_ipv4 "$ipv4" || ipv4=""
+    fi
+    if [ -z "$ipv4" ]; then
+      ipv4=$(curl_base -f -4 https://ipv4.icanhazip.com 2>/dev/null | tr -d '[:space:]' || true)
+      is_valid_ipv4 "$ipv4" || ipv4=""
+    fi
+    ipv6=$(curl_base -f -6 https://api6.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+  fi
+  is_valid_ipv6 "$ipv6" || ipv6=""
 
   if [ -z "$ipv4" ]; then
-    fail "无法获取出站 IPv4 地址（请检查网络或 --proxy 参数）。"
+    fail "无法获取合法的出站 IPv4 地址（请检查网络或 --proxy 参数）。"
     return 1
   fi
   info "出站 IPv4   : ${ipv4}"
+
+  local cn_nic_v6=""
+  if have_cmd ip; then
+    cn_nic_v6=$(ip -6 addr show scope global 2>/dev/null | awk '/inet6 (240e|2408|2409|240a|240c):/{sub(/\/.*/, "", $2); print $2}' | paste -sd ',' - || true)
+  fi
+
   if [ -n "$ipv6" ] && [ "$ipv6" != "$ipv4" ]; then
     warn "出站 IPv6   : ${ipv6}（当前存在 IPv6 出口，如无需双栈请在客户端关闭 IPv6 防意外泄漏）"
+  elif [ "$in_proxy_mode" -eq 1 ]; then
+    local direct_v6=""
+    direct_v6=$(HTTP_PROXY="" HTTPS_PROXY="" ALL_PROXY="" http_proxy="" https_proxy="" all_proxy="" NO_PROXY="*" no_proxy="*" curl -q -f -sS -6 --noproxy "*" --max-time 3 https://api6.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+    is_valid_ipv6 "$direct_v6" || direct_v6=""
+    if [ -n "$direct_v6" ]; then
+      warn "出站 IPv6   : 代理节点本身无 IPv6，但本机存在可绕过系统代理直连的原生 IPv6 (${direct_v6})，未开全局 TUN 时建议关闭网卡 IPv6 防旁路泄漏"
+    elif [ -n "$cn_nic_v6" ]; then
+      warn "出站 IPv6   : 代理节点本身无 IPv6，但本机网卡分配了国内运营商公网 IPv6 (${cn_nic_v6})，未开全局 TUN 时建议关闭网卡 IPv6 防旁路泄漏"
+    else
+      ok "出站 IPv6   : 未启用 / 无 IPv6 泄漏"
+    fi
   else
-    ok "出站 IPv6   : 未启用 / 无 IPv6 泄漏"
+    if [ -n "$cn_nic_v6" ]; then
+      warn "出站 IPv6   : 探针未连出 IPv6，但网卡存在国内公网 IPv6 (${cn_nic_v6})，建议确认已禁用 IPv6 路由"
+    else
+      ok "出站 IPv6   : 未启用 / 无 IPv6 泄漏"
+    fi
   fi
 
   local ptr=""
@@ -183,7 +308,7 @@ run_ip_audit() {
   elif have_cmd host; then
     ptr=$( (host "$ipv4" 2>/dev/null || true) | awk '/domain name pointer/{print $5}' | head -n 1 | sed 's/\.$//' )
   elif have_cmd python3; then
-    ptr=$(python3 -c "import socket; print(socket.gethostbyaddr('$ipv4')[0])" 2>/dev/null || true)
+    ptr=$(python3 -c 'import socket,sys; print(socket.gethostbyaddr(sys.argv[1])[0])' "$ipv4" 2>/dev/null || true)
     [ "$ptr" = "$ipv4" ] && ptr=""
   fi
   if [ -z "$ptr" ] && have_cmd python3; then
@@ -200,14 +325,19 @@ run_ip_audit() {
   printf -- "  ${WHITE}[2/4] 海外原生数据库交叉查询 (ipinfo + IP2Location + RDAP + ip-api + ipapi.is)${R}\n"
   hr
 
-  local ipinfo_json="" ip2loc_json="" rdap_json="" ipapi_json="" ipapicom_json=""
+  local ipinfo_json="" ip2loc_json="" rdap_json="" ipapi_json="" ipapicom_json="" clean_ipapi_key=""
   ipinfo_json=$(curl_base -H "Accept: application/json" "https://ipinfo.io/${ipv4}/json" 2>/dev/null || true)
   ip2loc_json=$(curl_base -H "Accept: application/json" "https://api.ip2location.io/?ip=${ipv4}" 2>/dev/null || true)
   rdap_json=$(curl_base -L -H "Accept: application/rdap+json, application/json" "https://rdap.org/ip/${ipv4}" 2>/dev/null || true)
   ipapicom_json=$(curl_base "http://ip-api.com/json/${ipv4}?fields=status,country,countryCode,regionName,city,isp,org,as,hosting,proxy,mobile,query" 2>/dev/null || true)
   if [ -n "${IPAPI_IS_KEY:-}" ]; then
-    # 通过 stdin 传入 curl -K -，避免 API Key 出现在进程命令行参数中
-    ipapi_json=$(printf 'url = "https://api.ipapi.is/?q=%s&key=%s"\n' "${ipv4}" "${IPAPI_IS_KEY}" | curl_base -K - 2>/dev/null || true)
+    clean_ipapi_key=$(printf '%s' "$IPAPI_IS_KEY" | tr -d '[:space:]\r\n')
+  fi
+  if [ -n "$clean_ipapi_key" ]; then
+    local enc_ipapi_key
+    enc_ipapi_key=$(urlencode_str "$clean_ipapi_key")
+    # 统一通过 curl_base --cfg-url 走 curl -K - 传入，代理账密与 API Key 均不出现在进程参数中
+    ipapi_json=$(curl_base --cfg-url "https://api.ipapi.is/?q=${ipv4}&key=${enc_ipapi_key}" 2>/dev/null || true)
   else
     ipapi_json=$(curl_base "https://api.ipapi.is/?q=${ipv4}" 2>/dev/null || true)
   fi
@@ -528,7 +658,11 @@ run_claude_clean() {
     ok "当前 Shell 未启用 OTLP 自定义遥测环境变量。"
   fi
 
-  if have_cmd ss && ss -tunap 2>/dev/null | grep -qE ':(4317|4318)\b'; then
+  local _ss_out=""
+  if have_cmd ss; then
+    _ss_out=$(ss -tunap 2>/dev/null || true)
+  fi
+  if [ -n "$_ss_out" ] && grep -E ':(4317|4318)\b' >/dev/null 2>&1 <<<"$_ss_out"; then
     warn "检测到 TCP 4317/4318 端口存在活跃连接，建议检查是否为 OTLP 收集器。"
   else
     ok "未检测到 4317 / 4318 (OTLP) 端口活跃连接。"
@@ -583,7 +717,7 @@ PY
   local ts
   ts=$(date +%Y%m%d_%H%M%S)
   if [ "$RESET_AUTH" -eq 1 ]; then
-    if have_cmd pgrep && pgrep -if 'Claude\.app|claude-desktop' >/dev/null 2>&1; then
+    if have_cmd pgrep && pgrep -f '[Cc]laude\.app|[Cc]laude-desktop' >/dev/null 2>&1; then
       warn "检测到 Claude Desktop 仍在运行！请先彻底退出 (Cmd+Q / Quit)，否则退出瞬间可能把旧状态写回磁盘。"
     fi
     local backup_dir
@@ -656,14 +790,25 @@ ipv6: false
 dns:
   enable: true
   ipv6: false
+  respect-rules: true
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
   nameserver:
-    - https://1.1.1.1/dns-query
-    - https://8.8.8.8/dns-query
+    - "https://1.1.1.1/dns-query#RESIDENTIAL_PROXY"
+    - "https://8.8.8.8/dns-query#RESIDENTIAL_PROXY"
+  nameserver-policy:
+    "geosite:cn,private":
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
 
 rules:
   # 1. 屏蔽 UDP 443 (QUIC) 与 WebRTC STUN，防暴露真实 IP
@@ -1338,7 +1483,6 @@ EOF
     "remarks": "Telegram官方IP段",
     "outboundTag": "proxy",
     "ip": [
-      "geoip:telegram",
       "91.105.192.0/23",
       "91.108.4.0/22",
       "91.108.8.0/21",
@@ -1414,8 +1558,28 @@ EOF
   ok "已生成: ${GEN_OUT_DIR}/v2rayng_antileak_rules.json"
 
   cat > "${GEN_OUT_DIR}/shadowrocket_antileak.conf" <<'EOF'
-# 粘贴到小火箭配置 [Rule] 顶部（或直接导入 rules/shadowrocket_ai_antileak.conf）
-# 并在 [General] 确保设置 ipv6 = false 与 dns-server = 223.5.5.5, 119.29.29.29
+# Shadowrocket AI & 跨境防漏分流配置 (CatEacc/vps-ip-check)
+# 可直接作为完整配置导入小火箭，或复制 [Rule] 段合入现有配置
+
+[General]
+bypass-system = true
+skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 100.64.0.0/10, localhost, *.local, *.lan, captive.apple.com, time.apple.com, *.ntp.org
+tun-excluded-routes = 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16
+# 海外与未知域名 DoH 强制带 #proxy 走代理隧道，杜绝本地直连漏 DNS
+dns-server = https://1.1.1.1/dns-query#proxy, https://8.8.8.8/dns-query#proxy
+fallback-dns-server = https://1.1.1.1/dns-query#proxy, https://1.0.0.1/dns-query#proxy
+direct-dns-server = https://223.5.5.5/dns-query, https://119.29.29.29/dns-query
+proxy-dns-server = https://223.5.5.5/dns-query, https://119.29.29.29/dns-query
+hijack-dns = *:53
+ipv6 = false
+prefer-ipv6 = false
+dns-direct-system = false
+dns-direct-fallback-proxy = false
+icmp-auto-reply = true
+always-reject-url-rewrite = false
+private-ip-answer = true
+
+[Rule]
 
 # 1. 拦截 QUIC (UDP 443) 与 WebRTC STUN，防暴露真实 IP
 AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT
@@ -1779,7 +1943,7 @@ EOF
 
 set -euo pipefail
 STATE_FILE="${HOME}/.claude_expected_ip"
-CUR_IP=$(curl -4 -sS --max-time 6 https://api.ipify.org | tr -d '[:space:]')
+CUR_IP=$(curl -4 -f -sS --max-time 6 https://api4.ipify.org | tr -d '[:space:]')
 
 if [ -z "$CUR_IP" ]; then
   echo "[阻断] 无法检测当前出站 IPv4。" >&2
@@ -1806,7 +1970,7 @@ fi
 
 echo "[通过] 当前出口 IP 与锁定基准一致: ${CUR_IP}"
 EOF
-  chmod +x "${GEN_OUT_DIR}/claude-ip-guard.sh"
+  chmod +x "${GEN_OUT_DIR}/claude-ip-guard.sh" 2>/dev/null || true
   ok "已生成: ${GEN_OUT_DIR}/claude-ip-guard.sh"
 
   echo ""

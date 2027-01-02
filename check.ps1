@@ -16,6 +16,8 @@ $ErrorActionPreference = "SilentlyContinue"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 if ($Proxy -match '^socks5://') { $Proxy = $Proxy -replace '^socks5://', 'socks5h://' }
 $ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+$hasEnvProxy = -not [string]::IsNullOrWhiteSpace("$($env:HTTP_PROXY)$($env:HTTPS_PROXY)$($env:ALL_PROXY)$($env:http_proxy)$($env:https_proxy)$($env:all_proxy)")
+$inProxyMode = (-not [string]::IsNullOrWhiteSpace($Proxy)) -or $hasEnvProxy
 
 function Show-CatEaccBanner {
   $e = [char]27
@@ -85,29 +87,72 @@ function Write-Hr() {
   Write-Host "  $e[38;2;255;159;28m──────────────────────────────────────────────────────────$e[0m"
 }
 
-function Invoke-CurlSafe([string[]]$CurlArgs, [string]$StdinText = $null) {
-  if ($Proxy) {
-    $hadUpper = Test-Path Env:NO_PROXY
-    $hadLower = Test-Path Env:no_proxy
-    $origUpper = $env:NO_PROXY
-    $origLower = $env:no_proxy
-    try {
-      Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
-      $fullArgs = @("-q") + $CurlArgs + @("--proxy", $Proxy)
-      if ($null -ne $StdinText) { return ($StdinText | & curl.exe @fullArgs 2>$null) }
-      return (& curl.exe @fullArgs 2>$null)
-    } finally {
-      if ($hadUpper) { $env:NO_PROXY = $origUpper } else { Remove-Item Env:NO_PROXY -ErrorAction SilentlyContinue }
-      if ($hadLower) { $env:no_proxy = $origLower } else { Remove-Item Env:no_proxy -ErrorAction SilentlyContinue }
-    }
-  }
-  if ($null -ne $StdinText) { return ($StdinText | & curl.exe @CurlArgs 2>$null) }
-  return (& curl.exe @CurlArgs 2>$null)
+function Format-CurlConfigValue([string]$Val) {
+  if ($null -eq $Val) { return "" }
+  $clean = ($Val -replace "[\r\n]", "")
+  return $clean.Replace('\', '\\').Replace('"', '\"')
 }
 
-function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
+function Test-ValidIPv4([string]$IpStr) {
+  if ([string]::IsNullOrWhiteSpace($IpStr)) { return $false }
+  if ($IpStr -notmatch '^(\d{1,3}\.){3}\d{1,3}$') { return $false }
+  $parsed = $null
+  return ([System.Net.IPAddress]::TryParse($IpStr, [ref]$parsed) -and $parsed.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork)
+}
+
+function Test-ValidIPv6([string]$IpStr) {
+  if ([string]::IsNullOrWhiteSpace($IpStr)) { return $false }
+  if ($IpStr -notmatch ':' -or $IpStr -notmatch '^[0-9a-fA-F:.]+$') { return $false }
+  $parsed = $null
+  return ([System.Net.IPAddress]::TryParse($IpStr, [ref]$parsed) -and $parsed.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6)
+}
+
+function Invoke-CurlSafe([string[]]$CurlArgs, [string]$CfgUrl = "") {
+  $useCfg = (-not [string]::IsNullOrWhiteSpace($Proxy)) -or (-not [string]::IsNullOrWhiteSpace($CfgUrl))
+  $tmpCfg = $null
+  try {
+    if ($useCfg) {
+      $tmpCfg = Join-Path $env:TEMP ("vic_curl_" + [Guid]::NewGuid().ToString("N") + ".cfg")
+      $cfgLines = New-Object System.Collections.Generic.List[string]
+      if (-not [string]::IsNullOrWhiteSpace($Proxy)) {
+        $cfgLines.Add('noproxy = ""')
+        $cfgLines.Add('proxy = "' + (Format-CurlConfigValue $Proxy) + '"')
+      }
+      if (-not [string]::IsNullOrWhiteSpace($CfgUrl)) {
+        $cfgLines.Add('url = "' + (Format-CurlConfigValue $CfgUrl) + '"')
+      }
+      [System.IO.File]::WriteAllText($tmpCfg, ($cfgLines -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    }
+    if ($Proxy) {
+      $hadUpper = Test-Path Env:NO_PROXY
+      $hadLower = Test-Path Env:no_proxy
+      $origUpper = $env:NO_PROXY
+      $origLower = $env:no_proxy
+      try {
+        Remove-Item Env:NO_PROXY,Env:no_proxy -ErrorAction SilentlyContinue
+        $fullArgs = @("-q") + $CurlArgs + @("-K", $tmpCfg)
+        return (& curl.exe @fullArgs 2>$null)
+      } finally {
+        if ($hadUpper) { $env:NO_PROXY = $origUpper } else { Remove-Item Env:NO_PROXY -ErrorAction SilentlyContinue }
+        if ($hadLower) { $env:no_proxy = $origLower } else { Remove-Item Env:no_proxy -ErrorAction SilentlyContinue }
+      }
+    }
+    if ($useCfg) {
+      $fullArgs = $CurlArgs + @("-K", $tmpCfg)
+      return (& curl.exe @fullArgs 2>$null)
+    }
+    return (& curl.exe @CurlArgs 2>$null)
+  } finally {
+    if ($tmpCfg -and (Test-Path -LiteralPath $tmpCfg)) {
+      Remove-Item -LiteralPath $tmpCfg -Force -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6, [switch]$FailOnHttpError) {
   $curlArgs = @("-sS", "--max-time", "10", "-A", $ua)
-  if (-not $Proxy) {
+  if ($FailOnHttpError) { $curlArgs += "-f" }
+  if (-not $inProxyMode) {
     if ($UseV4) { $curlArgs += "-4" }
     if ($UseV6) { $curlArgs += "-6" }
   }
@@ -120,6 +165,16 @@ Show-CatEaccBanner
 if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) {
   Write-Fail "环境检测:" "未找到系统 curl.exe（请确认 Windows 10/11 系统目录在 PATH 中，或手动安装 curl）。"
   exit 1
+}
+
+if (-not $inProxyMode) {
+  try {
+    $regProxyEnable = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" -Name "ProxyEnable" -ErrorAction SilentlyContinue).ProxyEnable
+    if ($regProxyEnable -eq 1) {
+      Write-Host ""
+      Write-Info "系统代理提示:" "检测到已开启 Windows 系统代理（curl.exe 默认不走注册表系统代理；若未开 TUN 虚拟网卡，测系统代理端口请加 -Proxy 参数）"
+    }
+  } catch {}
 }
 
 # Summary state trackers
@@ -139,17 +194,46 @@ $sumBlockedPlatforms = @()
 Write-Host ""
 Write-Host "  [1/6] 出口 IPv4 / IPv6 与 PTR 反向解析" -ForegroundColor Yellow
 Write-Hr
-$ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4).Trim()
-$ipv6 = (Invoke-WebText "https://api6.ipify.org" -UseV6).Trim()
+$ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4 -FailOnHttpError).Trim()
+if (-not (Test-ValidIPv4 $ipv4)) {
+  $ipv4 = (Invoke-WebText "https://api4.ipify.org" -UseV4 -FailOnHttpError).Trim()
+}
+if (-not (Test-ValidIPv4 $ipv4)) {
+  $ipv4 = (Invoke-WebText "https://ipv4.icanhazip.com" -UseV4 -FailOnHttpError).Trim()
+}
+if (-not (Test-ValidIPv4 $ipv4)) { $ipv4 = "" }
+
+$ipv6 = (Invoke-WebText "https://api6.ipify.org" -UseV6 -FailOnHttpError).Trim()
+if (-not (Test-ValidIPv6 $ipv6)) { $ipv6 = "" }
 
 if (-not $ipv4) {
-  Write-Fail "出站探测:" "无法获取出站 IPv4 地址，请检查代理或 TUN 连接。"
+  Write-Fail "出站探测:" "无法获取合法的出站 IPv4 地址，请检查代理或 TUN 连接。"
   exit 1
 }
 Write-Info "出站 IPv4   :" "$ipv4 （当前对外公网 IP）"
 if ($ipv6 -and ($ipv6 -ne $ipv4)) {
   $sumIpv6Leak = $true
   Write-Warn "出站 IPv6   :" "$ipv6 （开启了 IPv6 出口，如不需双栈建议在客户端关闭防泄漏）"
+} elseif ($inProxyMode) {
+  $directV6 = ""
+  $savedProxyVars = @{}
+  foreach ($pv in @("HTTP_PROXY","HTTPS_PROXY","ALL_PROXY","http_proxy","https_proxy","all_proxy","NO_PROXY","no_proxy")) {
+    if (Test-Path "Env:$pv") { $savedProxyVars[$pv] = [Environment]::GetEnvironmentVariable($pv, "Process") }
+    Remove-Item "Env:$pv" -ErrorAction SilentlyContinue
+  }
+  try {
+    $directV6 = ((& curl.exe -q -f -sS -6 --noproxy "*" --max-time 3 "https://api6.ipify.org" 2>$null) -join "").Trim()
+  } finally {
+    foreach ($kv in $savedProxyVars.GetEnumerator()) {
+      [Environment]::SetEnvironmentVariable($kv.Key, $kv.Value, "Process")
+    }
+  }
+  if (Test-ValidIPv6 $directV6) {
+    $sumIpv6Leak = $true
+    Write-Warn "出站 IPv6   :" "代理节点本身无 IPv6，但本机存在可绕过系统代理直连的原生 IPv6 ($directV6)，未开全局 TUN 时建议关闭网卡 IPv6 防旁路泄漏"
+  } else {
+    Write-Pass "出站 IPv6   :" "未启用 / 无 IPv6 泄漏"
+  }
 } else {
   Write-Pass "出站 IPv6   :" "未启用 / 无 IPv6 泄漏"
 }
@@ -259,11 +343,12 @@ try {
 } catch { Write-Info "ip-api.com    :" "暂不可用或触发限流" }
 
 try {
-  $hasIpapiKey = -not [string]::IsNullOrWhiteSpace($env:IPAPI_IS_KEY)
-  $ipapiUrl = if ($hasIpapiKey) { "https://api.ipapi.is/?q=$ipv4&key=$([Uri]::EscapeDataString($env:IPAPI_IS_KEY.Trim()))" } else { "https://api.ipapi.is/?q=$ipv4" }
-  # 带 Key 时通过 curl -K - 标准输入传入 URL，既不暴露在命令行参数中，又严格走 -Proxy 不回退直连
+  $cleanIpapiKey = if ($env:IPAPI_IS_KEY) { ($env:IPAPI_IS_KEY -replace '\s+', '') } else { "" }
+  $hasIpapiKey = -not [string]::IsNullOrWhiteSpace($cleanIpapiKey)
+  $ipapiUrl = if ($hasIpapiKey) { "https://api.ipapi.is/?q=$ipv4&key=$([Uri]::EscapeDataString($cleanIpapiKey))" } else { "https://api.ipapi.is/?q=$ipv4" }
+  # 带 Key 或带 -Proxy 时统一通过 Invoke-CurlSafe 临时 -K 配置文件传入，既不在命令行暴露代理账密/API Key，又兼容 Windows 11 curl 8.13+
   $rawApi = if ($hasIpapiKey) {
-    (Invoke-CurlSafe @("-sS", "--max-time", "10", "-A", $ua, "-K", "-") -StdinText "url = `"$ipapiUrl`"`n") -join "`n"
+    (Invoke-CurlSafe @("-sS", "--max-time", "10", "-A", $ua) -CfgUrl $ipapiUrl) -join "`n"
   } else {
     Invoke-WebText $ipapiUrl
   }
@@ -403,7 +488,7 @@ if ($chromePol -eq "disable_non_proxied_udp" -or $edgePol -eq "disable_non_proxi
 Write-Host ""
 Write-Host "  [5/6] Claude 遥测审计 (OTLP 4317/4318 / Datadog) 与本地缓存" -ForegroundColor Yellow
 Write-Hr
-$otlpVars = @("CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT")
+$otlpVars = @("CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT", "OTEL_METRICS_EXPORTER", "OTEL_LOGS_EXPORTER")
 $foundOtlp = $false
 foreach ($v in $otlpVars) {
   $val = [Environment]::GetEnvironmentVariable($v)
@@ -450,15 +535,33 @@ if ($Clean) {
     }
   }
   if ($settingsParseOk) {
+    $settingsChanged = $false
     if (-not ($cfg.PSObject.Properties.Name -contains "env") -or -not ($cfg.env -is [PSCustomObject])) {
       $cfg | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{}) -Force
+      $settingsChanged = $true
     }
     foreach ($k in @("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_ERROR_REPORTING")) {
-      $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
+      $curVal = if ($cfg.env.PSObject.Properties.Name -contains $k) { "$($cfg.env.$k)" } else { "" }
+      if ($curVal -ne "1") {
+        $cfg.env | Add-Member -NotePropertyName $k -NotePropertyValue "1" -Force
+        $settingsChanged = $true
+      }
     }
-    Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 100) + "`n")
+    if ($cfg.env.PSObject.Properties.Name -contains "CLAUDE_CODE_ENABLE_TELEMETRY") {
+      $cfg.env.PSObject.Properties.Remove("CLAUDE_CODE_ENABLE_TELEMETRY")
+      $settingsChanged = $true
+    }
+    if ($settingsChanged -or -not (Test-Path $settingsPath)) {
+      if (Test-Path $settingsPath) {
+        $bakTs = Get-Date -Format "yyyyMMdd_HHmmss"
+        Copy-Item -LiteralPath $settingsPath -Destination "${settingsPath}.bak.${bakTs}" -Force
+      }
+      Write-Utf8NoBom $settingsPath (($cfg | ConvertTo-Json -Depth 100) + "`n")
+      Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
+    } else {
+      Write-Pass "遥测开关状态 :" "Claude 非必要上报此前已配置关闭 -> $settingsPath"
+    }
     $sumTelemetryLocked = $true
-    Write-Pass "遥测开关状态 :" "已按需写入 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 -> $settingsPath"
     Write-Info "副作用提醒   :" "已同步关闭 GrowthBook 远程灰度特性与自动更新；如需恢复默认，请直接删除该字段（勿设为 0）"
   }
 
