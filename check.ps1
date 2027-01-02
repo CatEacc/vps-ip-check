@@ -14,6 +14,7 @@ param(
 
 $ErrorActionPreference = "SilentlyContinue"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+if ($Proxy -match '^socks5://') { $Proxy = $Proxy -replace '^socks5://', 'socks5h://' }
 $ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 function Show-CatEaccBanner {
@@ -105,11 +106,13 @@ function Invoke-CurlSafe([string[]]$CurlArgs, [string]$StdinText = $null) {
 }
 
 function Invoke-WebText($url, [switch]$UseV4, [switch]$UseV6) {
-  $args = @("-sS", "--max-time", "10", "-A", $ua)
-  if ($UseV4) { $args += "-4" }
-  if ($UseV6) { $args += "-6" }
-  $args += $url
-  return (Invoke-CurlSafe $args) -join "`n"
+  $curlArgs = @("-sS", "--max-time", "10", "-A", $ua)
+  if (-not $Proxy) {
+    if ($UseV4) { $curlArgs += "-4" }
+    if ($UseV6) { $curlArgs += "-6" }
+  }
+  $curlArgs += $url
+  return (Invoke-CurlSafe $curlArgs) -join "`n"
 }
 
 Show-CatEaccBanner
@@ -137,7 +140,7 @@ Write-Host ""
 Write-Host "  [1/6] 出口 IPv4 / IPv6 与 PTR 反向解析" -ForegroundColor Yellow
 Write-Hr
 $ipv4 = (Invoke-WebText "https://api.ipify.org" -UseV4).Trim()
-$ipv6 = (Invoke-WebText "https://api64.ipify.org" -UseV6).Trim()
+$ipv6 = (Invoke-WebText "https://api6.ipify.org" -UseV6).Trim()
 
 if (-not $ipv4) {
   Write-Fail "出站探测:" "无法获取出站 IPv4 地址，请检查代理或 TUN 连接。"
