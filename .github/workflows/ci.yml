@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -22,6 +25,17 @@ jobs:
             exit 1
           fi
           python3 -c "b=open('check.ps1','rb').read(3); assert b == b'\xef\xbb\xbf', 'UTF-8 BOM required in check.ps1 for Windows PowerShell 5.1'"
+
+      - name: PowerShell syntax & rules JSON check
+        run: |
+          pwsh -NoProfile -Command '
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile("check.ps1", [ref]$null, [ref]$errs)
+            if ($errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          '
+          for f in rules/*.json; do
+            python3 -m json.tool "$f" >/dev/null
+          done
 
       - name: Dry-run generator & JSON validation
         run: |

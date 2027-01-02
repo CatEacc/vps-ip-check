@@ -1,0 +1,16 @@
+{
+  "ApplicationLocaleValue": "en-US",
+  "ForcedLanguages": [
+    "en-US",
+    "en"
+  ],
+  "SpellcheckLanguage": [
+    "en-US"
+  ],
+  "SyncTypesListDisabled": [
+    "preferences"
+  ],
+  "WebRtcIPHandling": "disable_non_proxied_udp",
+  "QuicAllowed": false,
+  "BuiltInDnsClientEnabled": false
+}

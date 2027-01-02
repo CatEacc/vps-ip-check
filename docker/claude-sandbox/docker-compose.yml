@@ -1,9 +1,9 @@
 services:
   proxy-gate:
+    hostname: desktop-pc
     build:
       context: ./proxy-gate
       dockerfile: Dockerfile
-    container_name: claude-proxy-gate
     restart: unless-stopped
     cap_add:
       - NET_ADMIN
@@ -18,14 +18,23 @@ services:
       - PROXY_PORT=${PROXY_PORT:-10808}
     ports:
       - "127.0.0.1:${SANDBOX_UI_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 10809"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+      start_period: 2s
 
   claude-box:
     image: lscr.io/linuxserver/chromium:latest
-    container_name: claude-sandbox-browser
     restart: unless-stopped
+    cap_drop:
+      - NET_RAW
     network_mode: "service:proxy-gate"
     depends_on:
-      - proxy-gate
+      proxy-gate:
+        condition: service_healthy
+        restart: true
     shm_size: "1gb"
     environment:
       - PUID=1000
@@ -33,14 +42,24 @@ services:
       - TZ=${SANDBOX_TZ:-America/Los_Angeles}
       - LANG=en_US.UTF-8
       - LC_ALL=en_US.UTF-8
-      - TITLE=Claude Zero-Leak Sandbox
+      - LANGUAGE=en_US:en
+      - TITLE=CatEacc ZeroLeak
+      - SELKIES_USE_BROWSER_CURSORS=true
+      - SELKIES_VIDEO_FULLCOLOR=true
+      - SELKIES_FRAMERATE=60,8-120
       - HTTP_PROXY=http://127.0.0.1:10809
       - HTTPS_PROXY=http://127.0.0.1:10809
       - ALL_PROXY=socks5h://127.0.0.1:10809
       - NO_PROXY=localhost,127.0.0.1
-      - CHROME_CLI=--proxy-server=http://127.0.0.1:10809 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic https://claude.ai
+      - CHROME_CLI=--proxy-server=http://127.0.0.1:10809 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic https://cateacc.github.io/check.html
     volumes:
-      - claude_sandbox_profile:/config
+      - zeroleak_browser_profile:/config
+      - ./chromium-policies/managed_policies.json:/etc/chromium/policies/managed/managed_policies.json:ro
+      - ./assets/favicon.ico:/usr/share/selkies/web/favicon.ico:ro
+      - ./assets/icon.png:/usr/share/selkies/web/icon.png:ro
+      - ./assets/icon.png:/usr/share/selkies/web/icon-512.png:ro
+      - ./assets/favicon.ico:/usr/share/selkies/www/favicon.ico:ro
+      - ./assets/icon.png:/usr/share/selkies/www/icon.png:ro
 
 volumes:
-  claude_sandbox_profile:
+  zeroleak_browser_profile:

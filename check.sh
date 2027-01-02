@@ -119,7 +119,11 @@ while [ $# -gt 0 ]; do
         echo "错误: --proxy 缺少参数，例如 --proxy socks5h://127.0.0.1:10808" >&2
         usage; exit 1
       fi
-      PROXY_ARG="$2"; shift 2 ;;
+      PROXY_ARG="$2"
+      if [[ "$PROXY_ARG" == socks5://* ]]; then
+        PROXY_ARG="socks5h://${PROXY_ARG#socks5://}"
+      fi
+      shift 2 ;;
     --out)
       if [ $# -lt 2 ] || [ -z "${2:-}" ]; then
         echo "错误: --out 缺少输出目录参数" >&2
@@ -152,9 +156,14 @@ run_ip_audit() {
   hr
 
   local ipv4="" ipv6=""
-  ipv4=$(curl_base -4 https://api.ipify.org 2>/dev/null || curl_base -4 https://ifconfig.me/ip 2>/dev/null || true)
+  if [ -n "$PROXY_ARG" ]; then
+    ipv4=$(curl_base https://api.ipify.org 2>/dev/null || curl_base https://ifconfig.me/ip 2>/dev/null || true)
+    ipv6=$(curl_base https://api6.ipify.org 2>/dev/null || true)
+  else
+    ipv4=$(curl_base -4 https://api.ipify.org 2>/dev/null || curl_base -4 https://ifconfig.me/ip 2>/dev/null || true)
+    ipv6=$(curl_base -6 https://api6.ipify.org 2>/dev/null || true)
+  fi
   ipv4=$(printf "%s" "$ipv4" | tr -d '[:space:]')
-  ipv6=$(curl_base -6 https://api64.ipify.org 2>/dev/null || true)
   ipv6=$(printf "%s" "$ipv6" | tr -d '[:space:]')
 
   if [ -z "$ipv4" ]; then
